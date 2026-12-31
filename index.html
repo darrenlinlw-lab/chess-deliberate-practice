@@ -1,0 +1,3761 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="棋藝刻意練習" />
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>棋藝刻意練習室 — 西洋棋初學者練習</title>
+  <meta name="description" content="專為西洋棋初學者設計的刻意練習 App：五大微技能、CCT 思考清單、實戰對練與自動復盤、棋盤視覺雷達。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    
+    :root {
+      --background: #f6f4ef;
+      --card: #ffffff;
+      --border: #e3ded4;
+      --foreground: #1c1917;
+      --muted-foreground: #68625a;
+      --primary: #1f5c4d;
+      --primary-foreground: #ffffff;
+      --secondary: #ece7dc;
+      --secondary-foreground: #292524;
+      --success: #15803d;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    html.dark {
+      --background: #111418;
+      --card: #1a1f26;
+      --border: #2c333f;
+      --foreground: #f1f5f9;
+      --muted-foreground: #9aa4b2;
+      --primary: #2ea07c;
+      --primary-foreground: #071b14;
+      --secondary: #252c36;
+      --secondary-foreground: #e2e8f0;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+    body {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    button, select, input, label {
+      touch-action: manipulation;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Board themes (domain-specific classic chessboard palettes) */
+    .board-wood .sq-light { background-color: #f0d9b5; }
+    .board-wood .sq-dark  { background-color: #b58863; }
+    .board-wood .coord-light { color: #9c6f4b; }
+    .board-wood .coord-dark  { color: #f4e2c6; }
+
+    .board-green .sq-light { background-color: #eeeed2; }
+    .board-green .sq-dark  { background-color: #769656; }
+    .board-green .coord-light { color: #5f7c43; }
+    .board-green .coord-dark  { color: #eeeed2; }
+
+    .board-slate .sq-light { background-color: #dee3e6; }
+    .board-slate .sq-dark  { background-color: #8ca2ad; }
+    .board-slate .coord-light { color: #677d88; }
+    .board-slate .coord-dark  { color: #eef2f5; }
+
+    .sq-selected {
+      box-shadow: inset 0 0 0 3px rgba(245, 158, 11, 0.95);
+      background-image: linear-gradient(rgba(250, 204, 21, 0.42), rgba(250, 204, 21, 0.42));
+    }
+    .sq-last {
+      background-image: linear-gradient(rgba(250, 204, 21, 0.30), rgba(250, 204, 21, 0.30));
+    }
+    .sq-hint-piece {
+      animation: pulseRing 1.3s ease-in-out infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: inset 0 0 0 3px rgba(16, 185, 129, 0.95); }
+      50%      { box-shadow: inset 0 0 0 6px rgba(16, 185, 129, 0.45); }
+    }
+    .sq-check {
+      background-image: radial-gradient(circle at center, rgba(239, 68, 68, 0.85) 0%, rgba(239, 68, 68, 0.35) 55%, transparent 78%);
+    }
+    .sq-wrong-flash {
+      animation: wrongFlash 0.55s ease-out;
+    }
+    @keyframes wrongFlash {
+      0%   { background-image: linear-gradient(rgba(239, 68, 68, 0.65), rgba(239, 68, 68, 0.65)); }
+      100% { background-image: linear-gradient(rgba(239, 68, 68, 0), rgba(239, 68, 68, 0)); }
+    }
+    .sq-radar-safe {
+      background-image: linear-gradient(rgba(16, 185, 129, 0.45), rgba(16, 185, 129, 0.45));
+      box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.9);
+    }
+    .sq-radar-danger {
+      background-image: linear-gradient(rgba(239, 68, 68, 0.45), rgba(239, 68, 68, 0.45));
+      box-shadow: inset 0 0 0 2px rgba(239, 68, 68, 0.9);
+    }
+    .sq-radar-target {
+      background-image: linear-gradient(rgba(59, 130, 246, 0.32), rgba(59, 130, 246, 0.32));
+      box-shadow: inset 0 0 0 3px rgba(59, 130, 246, 0.85);
+    }
+
+    .chess-piece {
+      width: 86%;
+      height: 86%;
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.28));
+      transition: transform 0.14s ease;
+    }
+    .square-btn:hover .chess-piece {
+      transform: translateY(-1px) scale(1.03);
+    }
+    .legal-dot {
+      width: 28%;
+      height: 28%;
+      border-radius: 9999px;
+      background-color: rgba(15, 23, 42, 0.26);
+      pointer-events: none;
+    }
+    .legal-capture-ring {
+      position: absolute;
+      inset: 6%;
+      border-radius: 9999px;
+      border: 4px solid rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+    }
+
+    /* Custom subtle scrollbar for horizontal tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen">
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+          <svg viewBox="0 0 45 45" class="w-7 h-7">
+            <g fill="none" fill-rule="evenodd" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="var(--primary)" stroke="var(--foreground)" opacity="0.9"/>
+              <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="var(--card)" stroke="var(--foreground)"/>
+              <circle cx="15" cy="15.5" r="0.9" fill="var(--foreground)"/>
+            </g>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] truncate">棋藝刻意練習室</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">套用刻意練習四原則：微技能拆解 · 即時診斷 · 錯題重練 · 心智表徵</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span id="header-daily-badge" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] font-medium tabular-nums">今日 0/5</span>
+          <span id="header-review-badge" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium tabular-nums">待復盤 0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-board-theme" type="button" title="切換棋盤配色" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:opacity-85 transition cursor-pointer">木質棋盤</button>
+          <button id="btn-color-mode" type="button" title="切換深色或淺色外觀" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:opacity-85 transition cursor-pointer">外觀</button>
+          <button id="btn-sound-toggle" type="button" title="開關音效" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:opacity-85 transition cursor-pointer">音效：開</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" aria-label="主要功能選單">
+      <button id="tab-practice" type="button" data-tab="practice" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">刻意練習題組</button>
+      <button id="tab-spar" type="button" data-tab="spar" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">實戰對練 &amp; 復盤</button>
+      <button id="tab-radar" type="button" data-tab="radar" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">棋盤視覺雷達</button>
+      <button id="tab-mastery" type="button" data-tab="mastery" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">熟練度與盲點復盤</button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: DELIBERATE PRACTICE WORKSPACE                      -->
+    <!-- ========================================================= -->
+    <main id="view-practice" class="space-y-4">
+      <!-- Mode & Micro-Skill Selector Bar -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button id="mode-daily" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">今日 5 題強化</button>
+          <button id="mode-review" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">錯題重練 (<span id="review-count-inline">0</span>)</button>
+          <button id="mode-skill" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">專項微技能</button>
+        </div>
+        <div id="skill-filter-wrap" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <!-- Populated dynamically -->
+        </div>
+        <div id="session-progress-wrap" class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] shrink-0">
+          <span id="session-label" class="font-medium text-[var(--foreground)]">第 1 / 5 題</span>
+          <div id="session-dots" class="flex items-center gap-1"></div>
+        </div>
+      </section>
+
+      <!-- Main Split: Board + Deliberate Coach -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Chessboard Column -->
+        <div class="lg:col-span-7 flex flex-col items-center space-y-2.5">
+          <!-- Turn & Deliberate Pacer Bar -->
+          <div class="w-full max-w-[500px] flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2">
+              <span id="turn-indicator-dot" class="w-3.5 h-3.5 rounded-full border border-[var(--border)] inline-block"></span>
+              <span id="turn-indicator-text" class="text-xs sm:text-sm font-semibold">白方先走</span>
+              <span id="multi-move-badge" class="hidden px-2 py-0.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">2 步連招</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="pacer-pill" class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums" title="刻意練習鼓勵出手前先觀察至少 5 秒">思考 0s</span>
+              <button id="btn-flip-board" type="button" class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">翻轉視角</button>
+            </div>
+          </div>
+
+          <!-- Board Wrapper -->
+          <div class="w-full max-w-[500px] relative rounded-xl overflow-hidden shadow-md border border-[var(--border)] select-none">
+            <div id="practice-board" class="board-wood grid grid-cols-8 aspect-square w-full relative"></div>
+            <svg id="practice-arrows" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+          </div>
+
+          <!-- Compact Move Strip / Action Bar under board -->
+          <div class="w-full max-w-[500px] flex flex-wrap items-center justify-between gap-2 px-1">
+            <div id="puzzle-meta-line" class="text-xs text-[var(--muted-foreground)]"></div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-reset-puzzle" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">重置此題</button>
+              <button id="btn-skip-puzzle" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">換下一題</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Deliberate Practice Coach Column -->
+        <div class="lg:col-span-5 space-y-3.5 min-w-0">
+          <!-- Mission Card -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span id="puzzle-skill-tag" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">安全雷達</span>
+                  <span id="puzzle-diff-tag" class="text-xs text-[var(--muted-foreground)]">難度 ★☆☆</span>
+                  <span id="puzzle-review-tag" class="hidden px-2 py-0.5 rounded-md text-xs font-semibold text-[var(--warning)] border border-[var(--border)]">錯題復盤</span>
+                </div>
+                <h2 id="puzzle-title" class="text-base font-bold text-[var(--foreground)]">載入題目中...</h2>
+              </div>
+            </div>
+            <p id="puzzle-prompt" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+
+            <!-- CCT Deliberate Thinking Checklist -->
+            <div class="pt-2.5 border-t border-[var(--border)] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[var(--foreground)]">出手前 CCT 刻意檢核（養成習慣）</span>
+                <span id="cct-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0/3</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <label class="flex items-center gap-2 cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  <input id="cct-1" type="checkbox" class="cct-check accent-[var(--primary)] rounded cursor-pointer" />
+                  <span><strong class="text-[var(--foreground)]">C 將軍 (Checks)：</strong>我能安全將軍或逼迫對手嗎？</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  <input id="cct-2" type="checkbox" class="cct-check accent-[var(--primary)] rounded cursor-pointer" />
+                  <span><strong class="text-[var(--foreground)]">C 吃子 (Captures)：</strong>場上有沒人保護的「免費子」嗎？</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  <input id="cct-3" type="checkbox" class="cct-check accent-[var(--primary)] rounded cursor-pointer" />
+                  <span><strong class="text-[var(--foreground)]">T 威脅 (Threats)：</strong>我走完後，棋子會被吃或對手會殺王嗎？</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Scaffolded Hints -->
+            <div class="pt-2.5 border-t border-[var(--border)] space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-hint-1" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90 transition cursor-pointer">提示 1：思考方向</button>
+                <button id="btn-hint-2" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-xs font-medium hover:opacity-85 transition cursor-pointer">提示 2：哪個棋子</button>
+                <button id="btn-hint-3" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-medium hover:text-[var(--foreground)] transition cursor-pointer">看解答箭頭</button>
+              </div>
+              <div id="hint-box" class="hidden rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 text-xs text-[var(--foreground)] leading-relaxed"></div>
+            </div>
+          </section>
+
+          <!-- Immediate Diagnostic Feedback Card -->
+          <section id="feedback-card" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="feedback-badge" class="px-2 py-0.5 rounded-md text-xs font-bold"></span>
+                <h3 id="feedback-heading" class="text-sm font-bold"></h3>
+              </div>
+              <span id="feedback-delta" class="text-xs font-semibold tabular-nums"></span>
+            </div>
+            <p id="feedback-body" class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed"></p>
+
+            <!-- Mental Representation Takeaway (Shown on solve) -->
+            <div id="mental-model-box" class="hidden rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
+              <div class="text-xs font-semibold text-[var(--primary)]">心智表徵（記住這個棋型）</div>
+              <p id="mental-model-text" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+            </div>
+
+            <!-- Metacognition Blunder Self-Tag (Shown on mistake) -->
+            <div id="blunder-tag-box" class="hidden pt-2 border-t border-[var(--border)] space-y-2">
+              <div class="text-xs font-medium text-[var(--muted-foreground)]">記錄這次失誤原因（幫助追蹤你的個人盲點）：</div>
+              <div class="flex flex-wrap gap-1.5" id="blunder-tag-buttons">
+                <button type="button" data-reason="threat" class="blunder-btn px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">沒看到對手威脅</button>
+                <button type="button" data-reason="cct" class="blunder-btn px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">忘了先做 CCT 檢查</button>
+                <button type="button" data-reason="rush" class="blunder-btn px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">太快出手沒算完</button>
+                <button type="button" data-reason="pattern" class="blunder-btn px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">不熟這個棋型/戰術</button>
+              </div>
+              <div id="blunder-tag-saved" class="hidden text-xs text-[var(--success)]">已記錄到你的盲點復盤檔案，可以直接再試一次！</div>
+            </div>
+
+            <!-- Next Puzzle CTA -->
+            <div id="next-action-row" class="hidden pt-1 flex items-center justify-end gap-2">
+              <button id="btn-next-puzzle" type="button" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold hover:opacity-90 transition cursor-pointer">下一題 →</button>
+            </div>
+          </section>
+
+          <!-- Daily Session Debrief Card (Shown after 5 puzzles) -->
+          <section id="session-summary-card" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-[var(--foreground)]">今日刻意練習完成！</h3>
+              <span class="text-xs font-semibold text-[var(--success)]">5 / 5 完成</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5">
+                <div class="text-xs text-[var(--muted-foreground)]">一次答對率</div>
+                <div id="sum-accuracy" class="text-lg font-bold tabular-nums mt-0.5">0%</div>
+              </div>
+              <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5">
+                <div class="text-xs text-[var(--muted-foreground)]">平均思考時間</div>
+                <div id="sum-time" class="text-lg font-bold tabular-nums mt-0.5">0s</div>
+              </div>
+              <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5">
+                <div class="text-xs text-[var(--muted-foreground)]">待復盤錯題</div>
+                <div id="sum-review" class="text-lg font-bold tabular-nums mt-0.5">0</div>
+              </div>
+            </div>
+            <p id="sum-coach-note" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-start-new-daily" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">再練一組 5 題</button>
+              <button id="btn-go-review-from-sum" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">立刻重練錯題</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: LIVE SPARRING & POST-GAME REVIEW STUDIO           -->
+    <!-- ========================================================= -->
+    <section id="view-spar" class="hidden space-y-4">
+      <!-- Top Sparring Controls Bar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <span>對手</span>
+            <select id="spar-level" class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs cursor-pointer">
+              <option value="1">入門陪練 (~600)</option>
+              <option value="2" selected>進階初學 (~900)</option>
+              <option value="3">挑戰教練 (~1200)</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <span>執子</span>
+            <select id="spar-color" class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs cursor-pointer">
+              <option value="w" selected>執白先走</option>
+              <option value="b">執黑後手</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <span>起手</span>
+            <select id="spar-scenario" class="px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs cursor-pointer">
+              <option value="standard" selected>標準新局</option>
+              <option value="italian">義大利開局對練</option>
+              <option value="endgame_kr">殘局：多后收官實戰</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] pl-1">
+            <input id="spar-blunder-guard" type="checkbox" class="accent-[var(--primary)] cursor-pointer" />
+            <span>防漏子即時警示</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-spar-new" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">開新局</button>
+          <button id="btn-spar-review" type="button" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">結束並自動復盤</button>
+        </div>
+      </div>
+
+      <!-- Main Split: Sparring/Review Board + Coach/Review Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Board Column -->
+        <div class="lg:col-span-7 flex flex-col items-center space-y-2.5">
+          <!-- Status & Material Bar -->
+          <div class="w-full max-w-[500px] flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="spar-turn-dot" class="w-3.5 h-3.5 rounded-full border border-[var(--border)] inline-block shrink-0"></span>
+              <span id="spar-status-text" class="text-xs sm:text-sm font-semibold truncate">輪到你走子（白方）</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs shrink-0">
+              <span id="spar-material-badge" class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums">子力 均勢</span>
+              <button id="btn-spar-flip" type="button" class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">翻轉</button>
+            </div>
+          </div>
+
+          <!-- Interactive Chessboard -->
+          <div class="w-full max-w-[500px] relative rounded-xl overflow-hidden shadow-md border border-[var(--border)] select-none">
+            <div id="spar-board" class="board-wood grid grid-cols-8 aspect-square w-full relative"></div>
+            <svg id="spar-arrows" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+          </div>
+
+          <!-- Bottom Controls: Live Mode vs Review Playback -->
+          <div id="spar-live-controls" class="w-full max-w-[500px] flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-spar-undo" type="button" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:opacity-85 transition cursor-pointer">悔棋</button>
+              <button id="btn-spar-hint" type="button" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] hover:opacity-85 transition cursor-pointer">教練提示一步</button>
+            </div>
+            <span id="spar-ply-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">第 0 步</span>
+          </div>
+
+          <div id="spar-review-controls" class="hidden w-full max-w-[500px] flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-1">
+              <button id="btn-rev-first" type="button" title="回到開局" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs hover:opacity-85 cursor-pointer">⏮</button>
+              <button id="btn-rev-prev" type="button" title="上一步" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs hover:opacity-85 cursor-pointer">◀ 上步</button>
+              <button id="btn-rev-next" type="button" title="下一步" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs hover:opacity-85 cursor-pointer">下步 ▶</button>
+              <button id="btn-rev-last" type="button" title="跳到終局" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs hover:opacity-85 cursor-pointer">⏭</button>
+            </div>
+            <button id="btn-rev-next-mistake" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">跳到下一個失誤 ⚡</button>
+          </div>
+        </div>
+
+        <!-- Right: Live Panel OR Post-Game Review Studio -->
+        <div class="lg:col-span-5 space-y-3.5 min-w-0">
+          <!-- Blunder Guard Warning Box (during live play) -->
+          <div id="spar-guard-box" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold text-white" style="background-color: var(--warning);">防漏子警示</span>
+              <h3 class="text-sm font-bold">等一下！這步可能很危險</h3>
+            </div>
+            <p id="spar-guard-text" class="text-xs text-[var(--foreground)] leading-relaxed"></p>
+            <div class="flex items-center gap-2">
+              <button id="btn-guard-cancel" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">收回重想（推薦）</button>
+              <button id="btn-guard-proceed" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">照樣走這步</button>
+            </div>
+          </div>
+
+          <!-- Analyzing Progress Box -->
+          <div id="spar-analyzing-box" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold">教練引擎正在逐手復盤分析...</span>
+              <span id="spar-analyzing-pct" class="tabular-nums text-[var(--muted-foreground)]">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden">
+              <div id="spar-analyzing-bar" class="h-full rounded-full transition-all duration-150" style="width: 0%; background-color: var(--primary);"></div>
+            </div>
+          </div>
+
+          <!-- LIVE SPARRING RIGHT PANEL -->
+          <div id="spar-live-panel" class="space-y-3.5">
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold">本局刻意練習目標</h2>
+                <span class="text-xs text-[var(--muted-foreground)]">實戰轉化</span>
+              </div>
+              <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+                <li>每步落子前做一次 <strong>CCT（將軍 → 吃子 → 威脅）</strong> 快速掃描。</li>
+                <li>前 10 步內把輕子開出並完成 <strong>王車易位</strong>。</li>
+                <li>至少下滿 4 回合後，隨時可點上方 <strong>「結束並自動復盤」</strong> 抓出失誤並原局重考！</li>
+              </ul>
+              <div id="spar-live-hint-box" class="hidden rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 text-xs text-[var(--foreground)]"></div>
+            </section>
+
+            <!-- Live Move History -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold">著法紀錄</h3>
+                <span id="spar-live-result" class="text-xs font-semibold text-[var(--primary)]"></span>
+              </div>
+              <div id="spar-move-list" class="max-h-56 overflow-y-auto rounded-lg bg-[var(--background)] border border-[var(--border)] p-2 text-xs font-mono space-y-1">
+                <div class="text-[var(--muted-foreground)] font-sans py-4 text-center">走下第一步，開始你的實戰對練！</div>
+              </div>
+            </section>
+
+            <!-- Recent Saved Games -->
+            <section id="spar-history-section" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold">最近對局復盤紀錄</h3>
+                <span class="text-xs text-[var(--muted-foreground)]">點擊可直接復盤</span>
+              </div>
+              <div id="spar-saved-games-list" class="space-y-1.5 text-xs"></div>
+            </section>
+          </div>
+
+          <!-- POST-GAME REVIEW STUDIO RIGHT PANEL -->
+          <div id="spar-review-panel" class="hidden space-y-3.5">
+            <!-- Summary Score Card -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold">實戰復盤報告</h2>
+                  <p id="rev-game-subtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+                </div>
+                <button id="btn-rev-back-spar" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">再來一局</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-center">
+                <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2">
+                  <div class="text-xs text-[var(--muted-foreground)]">準確率</div>
+                  <div id="rev-stat-acc" class="text-base font-bold tabular-nums mt-0.5">—</div>
+                </div>
+                <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2">
+                  <div class="text-xs text-[var(--muted-foreground)]">好棋</div>
+                  <div id="rev-stat-good" class="text-base font-bold tabular-nums mt-0.5" style="color: var(--success);">0</div>
+                </div>
+                <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2">
+                  <div class="text-xs text-[var(--muted-foreground)]">失誤 ?</div>
+                  <div id="rev-stat-mistake" class="text-base font-bold tabular-nums mt-0.5" style="color: var(--warning);">0</div>
+                </div>
+                <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2">
+                  <div class="text-xs text-[var(--muted-foreground)]">漏著 ??</div>
+                  <div id="rev-stat-blunder" class="text-base font-bold tabular-nums mt-0.5" style="color: var(--error);">0</div>
+                </div>
+              </div>
+
+              <!-- Evaluation Swing Sparkline SVG -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                  <span>局勢走勢圖（點擊節點跳至該步）</span>
+                  <span id="rev-eval-pill" class="font-mono tabular-nums text-[var(--foreground)]">0.0</span>
+                </div>
+                <div id="rev-chart-wrap" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] p-1.5 overflow-hidden"></div>
+              </div>
+              <p id="rev-overall-note" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+            </section>
+
+            <!-- Current Move Diagnostic & Interactive Mistake Retry Card -->
+            <section id="rev-move-card" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="rev-move-badge" class="px-2 py-0.5 rounded-md text-xs font-bold shrink-0">開局</span>
+                  <h3 id="rev-move-heading" class="text-sm font-bold truncate">起始局面</h3>
+                </div>
+                <span id="rev-move-loss" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)] shrink-0"></span>
+              </div>
+              <p id="rev-move-diag" class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed"></p>
+
+              <!-- Interactive Retry Banner (when retrying a blunder) -->
+              <div id="rev-retry-box" class="hidden rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-[var(--primary)]">原局重考模式：請在左側棋盤走出更好的棋！</span>
+                  <button id="btn-rev-retry-cancel" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">取消</button>
+                </div>
+                <p id="rev-retry-feedback" class="text-xs text-[var(--muted-foreground)]">系統已退回你犯錯前的局面並隱藏提示箭頭。試著自己找出不會虧子的好步！</p>
+              </div>
+
+              <!-- Deliberate Practice Actions on a Mistake/Blunder -->
+              <div id="rev-mistake-actions" class="hidden flex flex-wrap items-center gap-2 pt-1">
+                <button id="btn-rev-retry" type="button" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">原局重下這一步</button>
+                <button id="btn-rev-save-queue" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">加入錯題重練佇列</button>
+              </div>
+              <div id="rev-saved-toast" class="hidden text-xs text-[var(--success)]">已加入「錯題重練佇列」！之後在刻意練習題組會自動安排你重考這一題。</div>
+            </section>
+
+            <!-- Clickable Annotated Move List -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <h3 class="font-bold">逐手標記列表</h3>
+                <span class="text-[var(--muted-foreground)]">紅箭頭 = 你的實戰 · 綠箭頭 = 教練推薦</span>
+              </div>
+              <div id="rev-move-list" class="max-h-48 overflow-y-auto rounded-lg bg-[var(--background)] border border-[var(--border)] p-2 flex flex-wrap gap-1.5 text-xs"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: BOARD VISION RADAR (INTERACTIVE MICRO-DRILL)      -->
+    <!-- ========================================================= -->
+    <section id="view-radar" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button id="radar-mode-safe" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">安全落點雷達</button>
+          <button id="radar-mode-hanging" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">掃描無保護免費子</button>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)] tabular-nums">
+          <span>連續全對：<strong id="radar-streak" class="text-[var(--foreground)]">0</strong></span>
+          <span>完成回合：<strong id="radar-rounds" class="text-[var(--foreground)]">0</strong></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 flex flex-col items-center space-y-2.5">
+          <div class="w-full max-w-[500px] relative rounded-xl overflow-hidden shadow-md border border-[var(--border)] select-none">
+            <div id="radar-board" class="board-wood grid grid-cols-8 aspect-square w-full relative"></div>
+            <svg id="radar-arrows" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-3.5">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="radar-tag" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">棋感視覺訓練</span>
+              <span id="radar-progress" class="text-xs font-semibold tabular-nums text-[var(--primary)]">已找到 0 / 0</span>
+            </div>
+            <h2 id="radar-title" class="text-base font-bold">找出所有「安全落點」</h2>
+            <p id="radar-desc" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+            <div id="radar-feedback" class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 text-xs leading-relaxed text-[var(--foreground)]">
+              直接點擊棋盤上的目標格子。若踩到危險格，系統會用紅箭頭畫出敵方的攻擊射線！
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="btn-radar-next" type="button" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">下一回合 →</button>
+              <button id="btn-radar-reveal" type="button" class="px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">顯示所有攻擊線</button>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <h3 class="text-xs font-bold text-[var(--foreground)]">為什麼初學者要做這個刻意練習？</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              80% 的初學者輸棋並非不懂深奧策略，而是<strong>「直接把棋子送到敵人嘴裡」</strong>或<strong>「沒看見對手白送的棋子」</strong>。每天練 3 分鐘安全格雷達，能把長距離斜線（象）、直線（車）和 L 型（騎士）的危險區內化成直覺。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: MASTERY & BLUNDER REFLECTION                      -->
+    <!-- ========================================================= -->
+    <section id="view-mastery" class="hidden space-y-5">
+      <!-- Top Summary Stats -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">累計完成題數</div>
+          <div id="stat-total-solved" class="text-2xl font-bold tabular-nums mt-1">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">無提示一次答對率</div>
+          <div id="stat-clean-rate" class="text-2xl font-bold tabular-nums mt-1">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">待清零錯題</div>
+          <div id="stat-review-queue" class="text-2xl font-bold tabular-nums mt-1">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)]">雷達視覺完成回合</div>
+          <div id="stat-radar-rounds" class="text-2xl font-bold tabular-nums mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Skill Mastery Breakdown -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">五大初學者微技能熟練度</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">刻意練習的重點：把時間花在熟練度最低的弱項上</p>
+            </div>
+            <button id="btn-drill-weakest" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer shrink-0">強化最弱項</button>
+          </div>
+          <div id="mastery-skill-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Blunder Root-Cause Profile -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div>
+            <h2 class="text-base font-bold">你的個人盲點分析</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">根據你在做錯時的自我標記，找出最常失誤的思考習慣</p>
+          </div>
+          <div id="blunder-profile-list" class="space-y-2.5"></div>
+          <div id="blunder-prescription" class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- Review Queue List -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold">錯題重練佇列 (Error-Driven Queue)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">做錯或使用過提示的題目會自動進入此清單，直到你「無提示一次答對」才會移除</p>
+          </div>
+          <button id="btn-start-review-all" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer shrink-0">開始重練</button>
+        </div>
+        <div id="review-queue-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Deliberate Practice Guide + Reset -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">本 App 套用的刻意練習（Deliberate Practice）四原則</h2>
+          <button id="btn-reset-progress" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] transition cursor-pointer">清除本地進度</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-[var(--muted-foreground)]">
+          <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">1. 明確微技能目標</div>
+            <p>不盲目亂下整盤，而是拆解為安全雷達、殺王、核心戰術、開局原則與 CCT 五項高槓桿技能。</p>
+          </div>
+          <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">2. 專注弱項與錯題</div>
+            <p>「今日 5 題強化」會優先抽出待復盤錯題與熟練度最低的模組，強迫大腦待在學習區邊緣。</p>
+          </div>
+          <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">3. 即時診斷與反思</div>
+            <p>走錯時直接點出哪個敵子會吃掉你，並透過盲點標籤追蹤「為什麼錯」，修正思考流程。</p>
+          </div>
+          <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">4. 建立心智表徵</div>
+            <p>搭配視覺攻擊箭頭與「棋盤視覺雷達」，把底線殺、捉雙、安全格變成一眼看穿的直覺。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Promotion Modal (for rare pawn promotion puzzles like c2) -->
+  <div id="promo-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 w-full max-w-xs space-y-3 shadow-xl">
+      <div class="text-sm font-bold text-center">兵升變：選擇要升級的棋子</div>
+      <div id="promo-choices" class="grid grid-cols-4 gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. STAUNTON SVG PIECES (Self-contained, crisp on both light/dark squares)
+    // =========================================================================
+    const PIECE_NAMES_ZH = { k: '國王', q: '皇后', r: '城堡', b: '主教', n: '騎士', p: '兵' };
+
+    function pieceSVG(color, type) {
+      const isW = color === 'w';
+      const fill = isW ? '#ffffff' : '#1f2328';
+      const stroke = isW ? '#1f2328' : '#0b0d10';
+      const detail = isW ? '#1f2328' : '#e6edf3';
+      const wrap = (inner) => `<svg viewBox="0 0 45 45" class="chess-piece" aria-hidden="true">${inner}</svg>`;
+
+      if (type === 'p') {
+        return wrap(`
+          <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"
+            fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
+        `);
+      }
+      if (type === 'r') {
+        return wrap(`
+          <g fill="${fill}" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/>
+            <path d="M34 14l-3 3H14l-3-3"/>
+            <path d="M31 17v12.5H14V17"/>
+            <path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/>
+            <path d="M11 14h23" fill="none" stroke="${detail}" stroke-width="1.3"/>
+            <path d="M14 17h17M14 29.5h17" fill="none" stroke="${detail}" stroke-width="1.1" opacity="${isW ? '0.6' : '0.85'}"/>
+          </g>
+        `);
+      }
+      if (type === 'n') {
+        return wrap(`
+          <g fill="none" fill-rule="evenodd" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="${fill}"/>
+            <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="${fill}"/>
+            <circle cx="15" cy="15.5" r="1" fill="${detail}" stroke="none"/>
+            <path d="M24.55 10.4l-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34-2.37-4.49-5.79-6.64-9.19-7.16l-.51-.1z" fill="${detail}" stroke="none" opacity="${isW ? '0.12' : '0.35'}"/>
+          </g>
+        `);
+      }
+      if (type === 'b') {
+        return wrap(`
+          <g fill="none" fill-rule="evenodd" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <g fill="${fill}">
+              <path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/>
+              <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+              <circle cx="22.5" cy="8" r="2.5"/>
+            </g>
+            <path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="${detail}" stroke-width="1.4"/>
+          </g>
+        `);
+      }
+      if (type === 'q') {
+        return wrap(`
+          <g fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2.4"/>
+            <circle cx="14" cy="9" r="2.4"/>
+            <circle cx="22.5" cy="8" r="2.4"/>
+            <circle cx="31" cy="9" r="2.4"/>
+            <circle cx="39" cy="12" r="2.4"/>
+            <path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/>
+            <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+            <path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="${detail}" stroke-width="1.2"/>
+          </g>
+        `);
+      }
+      // King
+      return wrap(`
+        <g fill="none" fill-rule="evenodd" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22.5 11.63V6M20 8h5" stroke="${stroke}" stroke-width="1.9"/>
+          <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="${fill}"/>
+          <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="${fill}"/>
+          <path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" stroke="${detail}" stroke-width="1.3"/>
+        </g>
+      `);
+    }
+
+    // =========================================================================
+    // 2. COMPLETE LEGAL-MOVE CHESS ENGINE
+    // =========================================================================
+    function algebraicToRC(sq) {
+      return { r: 8 - parseInt(sq[1], 10), c: sq.charCodeAt(0) - 97 };
+    }
+    function rcToAlgebraic(r, c) {
+      return String.fromCharCode(97 + c) + (8 - r);
+    }
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+    function parseFEN(fen) {
+      const parts = fen.trim().split(/\s+/);
+      const rows = parts[0].split('/');
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 8; r++) {
+        let c = 0;
+        for (const ch of rows[r]) {
+          if (ch >= '1' && ch <= '8') c += parseInt(ch, 10);
+          else {
+            board[r][c] = { color: ch === ch.toUpperCase() ? 'w' : 'b', type: ch.toLowerCase() };
+            c++;
+          }
+        }
+      }
+      return {
+        board,
+        turn: parts[1] || 'w',
+        castling: parts[2] || '-',
+        ep: parts[3] && parts[3] !== '-' ? algebraicToRC(parts[3]) : null,
+      };
+    }
+    function cloneState(st) {
+      return {
+        board: st.board.map(row => row.map(cell => (cell ? { ...cell } : null))),
+        turn: st.turn,
+        castling: st.castling,
+        ep: st.ep ? { ...st.ep } : null,
+      };
+    }
+    function getAttackers(board, tr, tc, byColor) {
+      const attackers = [];
+      const pawnDir = byColor === 'w' ? 1 : -1;
+      for (const dc of [-1, 1]) {
+        const pr = tr + pawnDir, pc = tc + dc;
+        if (inBounds(pr, pc) && board[pr][pc]?.color === byColor && board[pr][pc]?.type === 'p') {
+          attackers.push({ r: pr, c: pc, piece: board[pr][pc] });
+        }
+      }
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nr = tr + dr, nc = tc + dc;
+        if (inBounds(nr, nc) && board[nr][nc]?.color === byColor && board[nr][nc]?.type === 'n') {
+          attackers.push({ r: nr, c: nc, piece: board[nr][nc] });
+        }
+      }
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const kr = tr + dr, kc = tc + dc;
+          if (inBounds(kr, kc) && board[kr][kc]?.color === byColor && board[kr][kc]?.type === 'k') {
+            attackers.push({ r: kr, c: kc, piece: board[kr][kc] });
+          }
+        }
+      }
+      for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        let nr = tr + dr, nc = tc + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === byColor && (p.type === 'r' || p.type === 'q')) attackers.push({ r: nr, c: nc, piece: p });
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+      for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+        let nr = tr + dr, nc = tc + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === byColor && (p.type === 'b' || p.type === 'q')) attackers.push({ r: nr, c: nc, piece: p });
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+      return attackers;
+    }
+    function findKing(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c]?.color === color && board[r][c]?.type === 'k') return { r, c };
+        }
+      }
+      return null;
+    }
+    function isInCheck(board, color) {
+      const k = findKing(board, color);
+      return k ? getAttackers(board, k.r, k.c, color === 'w' ? 'b' : 'w').length > 0 : false;
+    }
+    function applyMove(st, move) {
+      const next = cloneState(st);
+      const { from, to, promo } = move;
+      const piece = next.board[from.r][from.c];
+      if (!piece) return next;
+      if (piece.type === 'p' && next.ep && to.r === next.ep.r && to.c === next.ep.c) {
+        next.board[piece.color === 'w' ? to.r + 1 : to.r - 1][to.c] = null;
+      }
+      if (piece.type === 'k' && Math.abs(to.c - from.c) === 2) {
+        if (to.c === 6) { next.board[from.r][5] = next.board[from.r][7]; next.board[from.r][7] = null; }
+        else if (to.c === 2) { next.board[from.r][3] = next.board[from.r][0]; next.board[from.r][0] = null; }
+      }
+      next.board[to.r][to.c] = promo ? { color: piece.color, type: promo } : piece;
+      next.board[from.r][from.c] = null;
+      let castling = next.castling;
+      if (piece.type === 'k') castling = piece.color === 'w' ? castling.replace(/[KQ]/g, '') : castling.replace(/[kq]/g, '');
+      for (const [rr, rc, flag] of [[7,7,'K'],[7,0,'Q'],[0,7,'k'],[0,0,'q']]) {
+        if ((from.r === rr && from.c === rc) || (to.r === rr && to.c === rc)) castling = castling.replace(flag, '');
+      }
+      next.castling = castling || '-';
+      next.ep = (piece.type === 'p' && Math.abs(to.r - from.r) === 2) ? { r: (from.r + to.r) / 2, c: from.c } : null;
+      next.turn = st.turn === 'w' ? 'b' : 'w';
+      return next;
+    }
+    function generateLegalMoves(st) {
+      const moves = [], color = st.turn, opp = color === 'w' ? 'b' : 'w', board = st.board;
+      const pushIfLegal = (from, to, promo = null) => {
+        const next = applyMove(st, { from, to, promo });
+        if (!isInCheck(next.board, color)) {
+          moves.push({
+            from, to, promo,
+            capture: !!board[to.r][to.c] || (board[from.r][from.c]?.type === 'p' && st.ep && to.r === st.ep.r && to.c === st.ep.c),
+            uci: rcToAlgebraic(from.r, from.c) + rcToAlgebraic(to.r, to.c) + (promo || ''),
+          });
+        }
+      };
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p || p.color !== color) continue;
+          const from = { r, c };
+          if (p.type === 'p') {
+            const dir = color === 'w' ? -1 : 1, startR = color === 'w' ? 6 : 1, promoR = color === 'w' ? 0 : 7, r1 = r + dir;
+            if (inBounds(r1, c) && !board[r1][c]) {
+              if (r1 === promoR) ['q','r','b','n'].forEach(pr => pushIfLegal(from, { r: r1, c }, pr));
+              else {
+                pushIfLegal(from, { r: r1, c });
+                if (r === startR && !board[r + 2 * dir][c]) pushIfLegal(from, { r: r + 2 * dir, c });
+              }
+            }
+            for (const dc of [-1, 1]) {
+              const nc = c + dc;
+              if (!inBounds(r1, nc)) continue;
+              const target = board[r1][nc], isEp = st.ep && st.ep.r === r1 && st.ep.c === nc;
+              if ((target && target.color === opp) || isEp) {
+                if (r1 === promoR) ['q','r','b','n'].forEach(pr => pushIfLegal(from, { r: r1, c: nc }, pr));
+                else pushIfLegal(from, { r: r1, c: nc });
+              }
+            }
+          } else if (p.type === 'n') {
+            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+              const nr = r + dr, nc = c + dc;
+              if (inBounds(nr, nc) && board[nr][nc]?.color !== color) pushIfLegal(from, { r: nr, c: nc });
+            }
+          } else if (p.type === 'k') {
+            for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+              if (!dr && !dc) continue;
+              const nr = r + dr, nc = c + dc;
+              if (inBounds(nr, nc) && board[nr][nc]?.color !== color) pushIfLegal(from, { r: nr, c: nc });
+            }
+            const homeR = color === 'w' ? 7 : 0;
+            if (r === homeR && c === 4 && !isInCheck(board, color)) {
+              if (st.castling.includes(color === 'w' ? 'K' : 'k') && !board[homeR][5] && !board[homeR][6] &&
+                  !getAttackers(board, homeR, 5, opp).length && !getAttackers(board, homeR, 6, opp).length) {
+                pushIfLegal(from, { r: homeR, c: 6 });
+              }
+              if (st.castling.includes(color === 'w' ? 'Q' : 'q') && !board[homeR][1] && !board[homeR][2] && !board[homeR][3] &&
+                  !getAttackers(board, homeR, 3, opp).length && !getAttackers(board, homeR, 2, opp).length) {
+                pushIfLegal(from, { r: homeR, c: 2 });
+              }
+            }
+          } else {
+            const dirs = [];
+            if (p.type === 'r' || p.type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+            if (p.type === 'b' || p.type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr, nc = c + dc;
+              while (inBounds(nr, nc)) {
+                if (!board[nr][nc]) pushIfLegal(from, { r: nr, c: nc });
+                else {
+                  if (board[nr][nc].color === opp) pushIfLegal(from, { r: nr, c: nc });
+                  break;
+                }
+                nr += dr; nc += dc;
+              }
+            }
+          }
+        }
+      }
+      return moves;
+    }
+    function isCheckmate(st) {
+      return isInCheck(st.board, st.turn) && generateLegalMoves(st).length === 0;
+    }
+
+    // =========================================================================
+    // 3. DELIBERATE PRACTICE CURRICULUM (5 Micro-Skills, 25 Verified Puzzles)
+    // =========================================================================
+    const SKILLS = [
+      { id: 'vision',  name: '安全雷達', desc: '抓出免費子、化解威脅、正確算清兌子順序' },
+      { id: 'mate',    name: '基礎殺王', desc: '底線殺、貼身殺、階梯殺、悶殺與二步連殺' },
+      { id: 'tactics', name: '核心戰術', desc: '捉雙、絕對牽制、串擊、閃擊與消除防守者' },
+      { id: 'opening', name: '開局原則', desc: '佔領中心、快出輕子、王車易位與懲罰早出后' },
+      { id: 'cct',     name: 'CCT 思維', desc: '將軍→吃子→威脅計算、中間手與升變連招' },
+    ];
+
+    const BLUNDER_REASONS = {
+      threat:  { label: '沒看到對手威脅', advice: '建議每次出手前先停 3 秒問自己：「對手剛那步想吃我哪個子？」並多做【棋盤視覺雷達】。' },
+      cct:     { label: '忘了先做 CCT 檢查', advice: '請在右側刻意勾選 C→C→T 三格清單，強迫自己先看「將軍」再看「吃子」。' },
+      rush:    { label: '太快出手沒算完', advice: '觀察棋盤上方的思考計時器，給自己至少 5 秒確認落點安全，再移動棋子。' },
+      pattern: { label: '不熟這個棋型/戰術', advice: '這是最正常的成長期！把錯題清零、重複看心智表徵箭頭，大腦 3 次內就會記住棋型。' },
+    };
+
+    const PUZZLES = [
+      // === 1. VISION ===
+      {
+        id: 'v1', skill: 'vision', diff: 1,
+        title: '掃描免費子：無保護的騎士',
+        fen: 'r1bqkb1r/pppp1ppp/5n2/8/3nP3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4',
+        solution: ['f3d4'],
+        prompt: '黑方剛把騎士跳到中心 d4，卻忘了檢查有沒有隊友保護。用白方白白吃掉這個「懸空子」吧！',
+        hint1: '掃描黑方越過中線的棋子：d4 上的黑騎士有被任何黑兵或黑棋保護嗎？',
+        explanation: 'd4 的黑騎士完全無人防守，白方騎士 Nxd4 直接免費贏得一個輕子（+3 分）！',
+        mentalModel: '每次對手把棋子走進你的半場，第一步就是掃描「誰在保護它？」。沒人保的子就是免費禮物。',
+        arrows: [{ from: 'f3', to: 'd4', color: 'green' }],
+      },
+      {
+        id: 'v2', skill: 'vision', diff: 1,
+        title: '別被中心迷惑：哪個子才是免費的？',
+        fen: 'r1bqkb1r/ppp2ppp/3p4/4p2n/4P3/2NP4/PPP2PPP/R1BQKBNR w KQkq - 0 5',
+        solution: ['d1h5'],
+        prompt: '黑方在邊線 h5 放了一隻騎士。請先掃描全場斜線，找出可以白吃的黑子！',
+        hint1: '你的皇后在 d1，順著 d1-h5 這條斜線往右上看，有什麼東西擋路嗎？',
+        explanation: '白后沿著 d1-h5 斜線直接 Qxh5 吃掉無保護的黑騎士！初學者常只盯著中心而漏看邊線懸空子。',
+        mentalModel: '長程棋子（后、象、車）能跨越整個棋盤抓懸空子；出手前養成「掃描邊線」的習慣。',
+        arrows: [{ from: 'd1', to: 'h5', color: 'green' }],
+      },
+      {
+        id: 'v3', skill: 'vision', diff: 2,
+        title: '對手想四步殺！立刻化解威脅',
+        fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3',
+        solution: ['g7g6'],
+        prompt: '你是黑方！白方剛走出 Bc4 配合 Qh5，正瞄準你的弱點 f7 準備一步殺王。找出最果斷的防守兼反擊步！',
+        hint1: '白后和白象同時瞄準 f7。黑方有一隻兵往前推一步，既能擋住白后路線，又能直接趕走白后！',
+        explanation: '推進 g6！不僅立刻切斷白后瞄準 f7 的視線，還同時攻擊白后逼它撤退。而且 e5 兵已有 Nc6 保護，完全安全！',
+        mentalModel: '對付初學者常見的「四步殺 (Scholar’s Mate)」：先保好 e5，再推 g6 趕后，最後 Nf6 出子就能反客為主。',
+        arrows: [{ from: 'g7', to: 'g6', color: 'green' }, { from: 'g6', to: 'h5', color: 'amber' }],
+        traps: {
+          g8f6: '小心！Nf6 雖然攻擊白后，卻沒有擋住 f7，白方會直接 Qxf7# 一步將死！先擋住殺王威脅！',
+        },
+      },
+      {
+        id: 'v4', skill: 'vision', diff: 2,
+        title: '被攻擊別慌：逃跑同時白吃對方！',
+        fen: 'r2qkbnr/ppp2ppp/2n5/4p3/3Q2b1/2N2N2/PPP2PPP/R1B1KB1R w KQkq - 0 7',
+        solution: ['d4g4'],
+        prompt: '黑騎士 Nc6 正在攻擊你的白后 d4。別急著往後縮！先看清橫排上哪個黑子忘記防守了。',
+        hint1: '白后必須離開 d4，但往右橫移就能直接吃掉一個沒人保護的黑棋。',
+        explanation: 'Qxg4！黑象孤零零停在 g4 沒有任何棋子保護。白后一邊安全脫離 Nc6 的威脅，一邊免費贏下一隻象！',
+        mentalModel: '當你的高價值棋子被攻擊時，除了「往後逃」，永遠先檢查「有沒有能反吃免費子的安全逃跑格」。',
+        arrows: [{ from: 'd4', to: 'g4', color: 'green' }],
+      },
+      {
+        id: 'v5', skill: 'vision', diff: 2,
+        title: '算清楚吃子順序：別讓皇后當砲灰',
+        fen: 'r2qk2r/p4ppp/1p2pn2/2bp4/4P3/4BN2/PPQ2PPP/2R2RK1 w kq - 0 12',
+        solution: ['e3c5', 'b6c5', 'c2c5'],
+        prompt: '白方的皇后 c2 和主教 e3 同時攻擊黑方主教 c5，但黑兵 b6 正在保護它。用正確順序發動兌子並贏兵！（2 步）',
+        hint1: '如果攻擊數大於防守數，應該先派價值「較低」還是「較高」的棋子去吃？',
+        explanation: '先用主教 Bxc5（3 分換 3 分），等黑兵 bxc5 回吃後，再用皇后 Qxc5 白吃一隻兵並佔領強位！',
+        mentalModel: '兌子鐵律：「小子上，大子收」。永遠用價值最低的攻擊者打頭陣，絕不用皇后先撞有兵保護的格子。',
+        arrows: [{ from: 'e3', to: 'c5', color: 'green' }, { from: 'c2', to: 'c5', color: 'amber' }],
+        traps: {
+          c2c5: '太急了！若先用皇后 Qxc5，黑兵 bxc5 會直接吃掉你的皇后（9 分換 3 分虧大了）！先用價值較低的主教吃！',
+        },
+      },
+
+      // === 2. MATE ===
+      {
+        id: 'm1', skill: 'mate', diff: 1,
+        title: '底線殺 (Back-Rank Mate)',
+        fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
+        solution: ['d1d8'],
+        acceptAnyMate: true,
+        prompt: '黑王被自己前面的三隻兵困在底線動彈不得。找出一步將死！',
+        hint1: '把城堡直接開到黑方的最後一排（第 8 橫排）。',
+        explanation: 'Rd8#！黑王被自己的 f7、g7、h7 三隻兵堵住去路，完全無法逃離第 8 橫排。',
+        mentalModel: '底線殺是初學者實戰最常出現的殺法：既要學會「殺對手」，也要記得適時推 h3/g3 幫自己的王開「透氣窗 (Luft)」。',
+        arrows: [{ from: 'd1', to: 'd8', color: 'green' }, { from: 'd8', to: 'g8', color: 'red' }],
+      },
+      {
+        id: 'm2', skill: 'mate', diff: 1,
+        title: '皇后貼身殺 (Kiss of Death)',
+        fen: '5rk1/5ppp/5Q2/8/8/8/1B3PPP/6K1 w - - 0 1',
+        solution: ['f6g7'],
+        acceptAnyMate: true,
+        prompt: '白后與 b2 主教形成了強大的斜線砲台。利用隊友掩護，讓皇后直接貼近黑王將死！',
+        hint1: '看看 g7 這格：白后可以跳進去吃兵嗎？誰在遠處 b2 默默保護著 g7？',
+        explanation: 'Qxg7#！皇后貼在國王臉前封死所有逃生格，黑王卻因為 b2 主教的遠距掩護而不能吃后。',
+        mentalModel: '「皇后貼身殺」的核心條件只有兩個：1. 皇后緊貼敵王；2. 至少有一個隊友保護皇后。',
+        arrows: [{ from: 'f6', to: 'g7', color: 'green' }, { from: 'b2', to: 'g7', color: 'amber' }],
+      },
+      {
+        id: 'm3', skill: 'mate', diff: 1,
+        title: '雙車階梯殺 (Ladder Mate)',
+        fen: '3k4/R7/8/8/8/8/1R6/6K1 w - - 0 1',
+        solution: ['b2b8'],
+        acceptAnyMate: true,
+        prompt: '白方 a7 城堡已經封鎖了第 7 橫排。派另一座城堡完成最後的階梯將死！',
+        hint1: 'a7 車不讓黑王往下逃，那 b2 車只要開到第 8 橫排就結束了。',
+        explanation: 'Rb8#！一車封線、一車將軍，兩座城堡交替推進就是最穩定的殘局「階梯殺」。',
+        mentalModel: '雙車殘局不需要把王逼到角落，只要一路輪流切斷橫排，就能穩穩把敵王推到底線將死。',
+        arrows: [{ from: 'b2', to: 'b8', color: 'green' }, { from: 'a7', to: 'e7', color: 'amber' }],
+      },
+      {
+        id: 'm4', skill: 'mate', diff: 2,
+        title: '騎士與皇后聯手：h7 殺王',
+        fen: 'r4rk1/ppp2ppp/2n5/3p2NQ/4P3/8/PPP2PPP/R4RK1 w - - 0 1',
+        solution: ['h5h7'],
+        acceptAnyMate: true,
+        prompt: '白騎士 g5 與白后 h5 聯手瞄準了王城最脆弱的角落兵。完成一步殺！',
+        hint1: '檢查 h7 兵：有哪兩個白棋同時指向它？黑方有誰能吃掉進去的皇后嗎？',
+        explanation: 'Qxh7#！騎士 g5 完美保護了 h7 格，黑王既不能吃后又無法移到 f8（被自己的城堡擋住）。',
+        mentalModel: '「Qh5 + Ng5 瞄準 h7」是經典王翼攻勢；實戰中若對方同時把后與馬湊近 h7，務必立刻警覺！',
+        arrows: [{ from: 'h5', to: 'h7', color: 'green' }, { from: 'g5', to: 'h7', color: 'amber' }],
+      },
+      {
+        id: 'm5', skill: 'mate', diff: 2,
+        title: '悶殺 (Smothered Mate)',
+        fen: '6rk/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1',
+        solution: ['g5f7'],
+        acceptAnyMate: true,
+        prompt: '黑王縮在角落 h8，四周全被自己的棋子圍住。用騎士跳出華麗的一步悶殺！',
+        hint1: '騎士可以越過所有棋子。找一個能將軍 h8 黑王的騎士落點。',
+        explanation: 'Nf7#！黑王四周被自己的 Rg8、g7、h7 塞得水泄不通，沒有任何黑棋能吃掉 f7 白騎士！',
+        mentalModel: '騎士是唯一能「隔山打牛」將軍的棋子。敵王縮在角落且被自己棋子包圍時，隨時掃描 f7/g6 悶殺點。',
+        arrows: [{ from: 'g5', to: 'f7', color: 'green' }, { from: 'f7', to: 'h8', color: 'red' }],
+      },
+      {
+        id: 'm6', skill: 'mate', diff: 3,
+        title: '二步連招：棄后清底線殺',
+        fen: '2r1r1k1/3Q1ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',
+        solution: ['d7e8', 'c8e8', 'e1e8'],
+        prompt: '黑方底線有雙車保護，看起來很堅固。但你的 e1 城堡與 d7 皇后都在盯著 e8——大膽算兩步！',
+        hint1: '先把皇后衝進去吃 e8 城堡將軍！黑方唯一能做的反應是什麼？然後你的城堡呢？',
+        explanation: '1. Qxe8+! Rxe8（被迫回吃）2. Rxe8#！這就是「過度負荷 / 清道夫棄后」，用皇后換掉防守者後由城堡完成底線殺。',
+        mentalModel: '遇到強迫性招法（將軍），一定要往後多算一步：犧牲高價值棋子如果能直接殺王，分數瞬間無限大！',
+        arrows: [{ from: 'd7', to: 'e8', color: 'green' }, { from: 'e1', to: 'e8', color: 'amber' }],
+      },
+
+      // === 3. TACTICS ===
+      {
+        id: 't1', skill: 'tactics', diff: 1,
+        title: '騎士捉雙 (Royal Fork)：一石二鳥抓王后',
+        fen: '4k3/ppp2ppp/4q3/3N4/8/8/PPP2PPP/6K1 w - - 0 1',
+        solution: ['d5c7'],
+        prompt: '黑王 e8 與黑后 e6 處於騎士最愛的「皇家捉雙」幾何位置。找出那個同時攻擊王與后的格子！',
+        hint1: '白騎士從 d5 往左上跳到哪一格，能同時將軍 e8 並瞄準 e6 皇后？',
+        explanation: 'Nxc7+！白騎士吃兵同時將軍黑王 e8 並攻擊黑后 e6。黑王被迫避開後，下一步白方免費吃掉黑后！',
+        mentalModel: '騎士捉雙秘訣：只要敵方的「王」與「后/車」都在同色格且距離不遠，立刻用眼睛找中間那個能同時跳到兩者的反色格。',
+        arrows: [{ from: 'd5', to: 'c7', color: 'green' }, { from: 'c7', to: 'e8', color: 'red' }, { from: 'c7', to: 'e6', color: 'amber' }],
+      },
+      {
+        id: 't2', skill: 'tactics', diff: 1,
+        title: '皇后捉雙 (Queen Fork)：將軍同時抓城堡',
+        fen: 'r3k3/p4ppp/8/8/7Q/8/5PPP/6K1 w - - 0 1',
+        solution: ['h4e4'],
+        prompt: '黑方 a8 城堡完全沒人保護，而黑王還留在中心 e8。找一格讓白后同時「直線將軍」又「斜線抓車」！',
+        hint1: '白后沿著第 4 橫排往左滑，停在 e 縱線上看看斜線會指向哪裡？',
+        explanation: 'Qe4+！直線將軍黑王 e8，同時沿著 e4-a8 斜線鎖定無人防守的黑車 a8（且黑車走直線吃不到斜線上的白后）！',
+        mentalModel: '皇后兼具車與象的走法，最擅長「直線將軍 + 斜線抓無保護棋子」。對手的王未易位時特別容易中招。',
+        arrows: [{ from: 'h4', to: 'e4', color: 'green' }, { from: 'e4', to: 'e8', color: 'red' }, { from: 'e4', to: 'a8', color: 'amber' }],
+      },
+      {
+        id: 't3', skill: 'tactics', diff: 2,
+        title: '絕對牽制 (Absolute Pin)：釘死城堡',
+        fen: '4k2r/pp3ppp/2r2n2/8/P7/8/1PP2PPP/R4BK1 w k - 0 1',
+        solution: ['f1b5'],
+        prompt: '黑方把城堡 c6 停在了跟國王 e8 同一條斜線上！用主教發動「絕對牽制」讓城堡動彈不得。',
+        hint1: '白主教 f1 走到哪一格，能把黑車 c6 釘在黑王 e8 前面，同時還獲得白兵 a4 保護？',
+        explanation: 'Bb5！黑車 c6 因為背後就是黑王 e8，依照規則完全不能移動（絕對牽制）。白方下一步 Bxc6+ 穩賺車換象！',
+        mentalModel: '看見敵方「高價值棋子」與「國王」排在同一條直線或斜線時，立刻檢查能不能用象/車/后把它釘死！',
+        arrows: [{ from: 'f1', to: 'b5', color: 'green' }, { from: 'b5', to: 'e8', color: 'red' }],
+      },
+      {
+        id: 't4', skill: 'tactics', diff: 2,
+        title: '串擊 (Skewer)：趕走國王吃皇后',
+        fen: '4q3/8/8/4k3/8/8/5PPP/R5K1 w - - 0 1',
+        solution: ['a1e1', 'e5d4', 'e1e8'],
+        prompt: '黑王 e5 擋在黑后 e8 前方，剛好都在 e 縱線上！發動「串擊」逼開黑王並吃掉後方的皇后！（2 步）',
+        hint1: '把城堡移到 e 縱線將軍黑王，看看黑王被迫逃開後露出什麼。',
+        explanation: '1. Re1+! 串擊黑王與黑后！黑王必須躲開將軍，接著 2. Rxe8 直接收下整隻黑后！',
+        mentalModel: '「牽制」是小棋在前、大棋在後；「串擊」剛好相反，是王（或大棋）在前、高價值棋子在後，一將軍就能穿透吃掉後面那隻。',
+        arrows: [{ from: 'a1', to: 'e1', color: 'green' }, { from: 'e1', to: 'e8', color: 'red' }],
+      },
+      {
+        id: 't5', skill: 'tactics', diff: 2,
+        title: '閃擊將軍 (Discovered Attack)：拉開簾幕吃皇后',
+        fen: '3q2k1/5ppp/8/3B4/8/8/5PPP/3Q2K1 w - - 0 1',
+        solution: ['d5f7', 'g8f7', 'd1d8'],
+        prompt: '白后 d1 與黑后 d8 隔著一隻白主教 d5 遙遙相望。讓主教「帶著將軍閃開」，把黑后白吃下來！（2 步）',
+        hint1: '白主教從 d5 跳開就能露出身後的白后！如果主教跳到能「將軍黑王」的格子，黑方就沒空救皇后了。',
+        explanation: '1. Bxf7+! 主教以將軍閃開，迫使黑王回應（Kxf7），2. Qxd8 免費吃掉整隻黑后！',
+        mentalModel: '閃擊威力最大的型態是「帶將軍的閃開」：對手被迫處理將軍，你藏在後方的重子就能免費收割！',
+        arrows: [{ from: 'd5', to: 'f7', color: 'green' }, { from: 'd1', to: 'd8', color: 'amber' }],
+      },
+      {
+        id: 't6', skill: 'tactics', diff: 3,
+        title: '消除防守者 (Removing the Defender)',
+        fen: '3r2k1/1p3ppp/2n5/1B6/8/7P/5PPK/R2R4 w - - 0 1',
+        solution: ['b5c6', 'b7c6', 'd1d8'],
+        prompt: '你想在 d8 執行底線殺，但黑騎士 c6 正在死守 d8 格。先幹掉這個關鍵防守者，再完成殺王！（2 步）',
+        hint1: '先別直接 Rxd8+（那會被騎士回吃）。先用主教把守衛 c6 騎士吃掉！',
+        explanation: '1. Bxc6! 消除 d8 唯一的防守者！若黑方貪心回吃 1...bxc6，白方立刻 2. Rxd8# 底線將死！',
+        mentalModel: '當一個好棋只被「某個防守者」擋住時，別急著放棄，先算算能不能直接吃掉或趕走那個防守者！',
+        arrows: [{ from: 'b5', to: 'c6', color: 'green' }, { from: 'd1', to: 'd8', color: 'red' }],
+        traps: {
+          d1d8: '太快動車了！現在 c6 黑騎士還在保護 d8，直接 Rxd8+ 只會被 Nxd8 吃掉。先消除 c6 騎士！',
+        },
+      },
+
+      // === 4. OPENING ===
+      {
+        id: 'o1', skill: 'opening', diff: 1,
+        title: '開局原則一：開發輕子同時施壓中心',
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+        solution: ['g1f3'],
+        prompt: '1. e4 e5 雙方佔領中心後，請走出最經典的開局第二步：把王翼騎士開發到好位置，同時攻擊黑方中心兵 e5！',
+        hint1: '把右邊的騎士跳向中心方向（f3），不要跳去邊線 h3。',
+        explanation: 'Nf3！這一步同時達成三件事：開發輕子、控制中心 d4/e5、準備下一步快點王車易位，還逼黑方必須處理 e5 兵。',
+        mentalModel: '開局口訣：「先出馬象，再易位」。每一步出子如果能順便帶威脅（先手），就更理想！',
+        arrows: [{ from: 'g1', to: 'f3', color: 'green' }, { from: 'f3', to: 'e5', color: 'amber' }],
+      },
+      {
+        id: 'o2', skill: 'opening', diff: 1,
+        title: '開局原則二：用出子來防守，別擋住主教',
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+        solution: ['b8c6'],
+        prompt: '你是黑方！白騎士 Nf3 正在攻擊你的中心兵 e5。選出最自然、既保護 e5 又開發輕子的好棋！',
+        hint1: '別推 f6（會削弱王翼），也別用 Bd6 擋住 d 兵。看看后翼騎士能跳去哪裡保護 e5？',
+        explanation: 'Nc6！輕鬆開發騎士到中心好格，同時穩穩守住 e5，完全不擋住任何主教的出路。',
+        mentalModel: '開局防守優先用「開發新棋子」來防，避免走 f6（打開國王對角線）或把主教擺在中心兵前面堵死自己。',
+        arrows: [{ from: 'b8', to: 'c6', color: 'green' }, { from: 'c6', to: 'e5', color: 'amber' }],
+        traps: {
+          f7f6: '初學者常見陷阱！推 f6 會暴露你的王翼斜線（白方甚至可以 Nxe5 棄馬攻王），用騎士 Nc6 保護健康得多！',
+          f8d6: 'Bd6 雖然保護了 e5，卻把自己的 d7 兵堵死了，導致 c8 白格主教出不來。改用騎士 Nc6！',
+        },
+      },
+      {
+        id: 'o3', skill: 'opening', diff: 1,
+        title: '開局原則三：及早王車易位護王',
+        fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+        solution: ['e1g1'],
+        prompt: '白方已經出好騎士與主教，王和城堡之間也清空了。現在執行「短易位 (O-O)」把國王送進安全堡壘！',
+        hint1: '點擊白王 e1，往右移動兩格到 g1，城堡就會自動跳過國王完成易位。',
+        explanation: 'O-O（短易位）！一步同時把國王藏到兵鏈後面保安全，又把原本在角落發呆的 h1 城堡拉出來準備參戰。',
+        mentalModel: '初學者黃金目標：盡量在前 8～10 步內完成王車易位，別讓國王孤零零留在戰火最猛的中心。',
+        arrows: [{ from: 'e1', to: 'g1', color: 'green' }],
+      },
+      {
+        id: 'o4', skill: 'opening', diff: 2,
+        title: '懲罰對手過早出皇后',
+        fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3',
+        solution: ['b1c3'],
+        prompt: '黑方第 2 步就把皇后開到棋盤正中央 d5！不要怕皇后，用「出子帶攻擊」直接賺取先手！',
+        hint1: '白方哪一隻還沒動過的騎士，可以跳向中心同時攻擊黑后 d5？',
+        explanation: 'Nc3！白方免費把騎士開發到絕佳位置，黑方卻被迫浪費一步把皇后逃開——這就是開局「搶先手 (Tempo)」的威力。',
+        mentalModel: '為什麼開局不要太早出皇后？因為對手只要用小棋（馬、象、兵）一邊出子一邊追打你的皇后，就能免費領先出子進度！',
+        arrows: [{ from: 'b1', to: 'c3', color: 'green' }, { from: 'c3', to: 'd5', color: 'amber' }],
+      },
+
+      // === 5. CCT THINKING ===
+      {
+        id: 'c1', skill: 'cct', diff: 1,
+        title: 'CCT 第一步：被攻擊時，先檢查「將軍」！',
+        fen: 'rn1qkb1r/ppp2ppp/3p4/4p3/2B1P1b1/5Q2/PPPP1PPP/RNB1K2R w KQkq - 2 5',
+        solution: ['f3f7'],
+        acceptAnyMate: true,
+        prompt: '黑方剛走出 Bg4 攻擊你的白后 f3！別急著躲皇后，先照 CCT 順序檢查第一步：我能將軍嗎？',
+        hint1: '你的皇后 f3 和主教 c4 正瞄準黑方最弱的 f7 格——無視 Bg4，直接將軍看看會怎樣！',
+        explanation: 'Qxf7#！黑方只顧著攻擊白后，卻忽略了 f7 的致命弱點。照 CCT 先檢查「將軍」，直接結束比賽！',
+        mentalModel: '永遠不要在對手攻擊你時反射性逃跑！先花 3 秒跑完 CCT：「我有更強的將軍反殺嗎？」',
+        arrows: [{ from: 'f3', to: 'f7', color: 'green' }, { from: 'c4', to: 'f7', color: 'amber' }],
+      },
+      {
+        id: 'c2', skill: 'cct', diff: 2,
+        title: 'CCT 升變連招：先將軍兌車，再升變殺王',
+        fen: '2r3k1/2P2ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
+        solution: ['d1d8', 'c8d8', 'c7d8q'],
+        altLastMoves: ['c7d8r'],
+        prompt: '你的 c7 兵距離升變只差一步，卻被黑車 c8 死死擋住。運用 CCT 先看「將軍」來突破封鎖！（2 步）',
+        hint1: '白車 d1 直接去 d8 將軍！黑車被迫回吃後，你的 c7 兵就能斜吃 d8 並升變！',
+        explanation: '1. Rd8+! Rxd8（被迫）2. cxd8=Q#！利用強迫將軍把擋路的黑車引開，順勢斜吃升變兼底線將死！',
+        mentalModel: '當通路兵走到第 7 排時，它幾乎等同於一隻皇后——隨時算算「引離/兌掉擋路者」的強迫招。',
+        arrows: [{ from: 'd1', to: 'd8', color: 'green' }, { from: 'c7', to: 'd8', color: 'amber' }],
+      },
+      {
+        id: 'c3', skill: 'cct', diff: 2,
+        title: '中間手 (Zwischenzug)：別急著一換一兌后',
+        fen: '3r2k1/1p3ppp/2q5/5N2/8/8/2Q2PPP/6K1 w - - 0 1',
+        solution: ['f5e7', 'g8h8', 'e7c6'],
+        prompt: '黑后 c6 正與你的白后 c2 對望（且有 b7 兵保著 c6）。如果直接 Qxc6 只是平手兌后——用 CCT 找出更賺的「將軍中間手」！（2 步）',
+        hint1: '先別動皇后！看看你的白騎士 f5，跳去哪一格能同時將軍黑王又抓黑后？',
+        explanation: '1. Ne7+! 先插進一手皇家捉雙將軍，等黑王逃開後 2. Nxc6 白白贏下一整隻皇后（騎士換皇后淨賺 +6）！',
+        mentalModel: '看到「好像必須兌子」的局面時，停下來跑一次 CCT：往往藏著一手能改變整個局勢的「將軍中間手」。',
+        arrows: [{ from: 'f5', to: 'e7', color: 'green' }, { from: 'e7', to: 'g8', color: 'red' }, { from: 'e7', to: 'c6', color: 'amber' }],
+        traps: {
+          c2c6: 'Qxc6 bxc6 只是平手一換一兌后，太可惜了！先跑一次 CCT，檢查你的騎士 f5 能不能將軍！',
+        },
+      },
+      {
+        id: 'c4', skill: 'cct', diff: 3,
+        title: '完整 CCT 計算：先引入、再皇家捉雙',
+        fen: '3r3k/2q3pp/8/6N1/8/8/5PPP/3R2K1 w - - 0 1',
+        solution: ['d1d8', 'c7d8', 'g5f7'],
+        prompt: '你很想走 Nf7+ 捉雙，但目前黑后 c7 保護著 f7。用 CCT 思考：如何先用「將軍吃子」把黑后拉到 d8 踩進陷阱？（2 步）',
+        hint1: '先用白車 Rxd8+ 吃掉黑車將軍！黑王動不了，黑后被迫吃回 d8，然後騎士就可以跳 f7 捉雙了！',
+        explanation: '1. Rxd8+! Qxd8（唯一合法步）2. Nf7+! 皇家捉雙黑王 h8 與剛被拉來 d8 的黑后，下一步淨賺整隻皇后！',
+        mentalModel: '組合技的本質就是把「兩個基本概念」串起來：引入 (Attraction) + 騎士捉雙 (Fork)！多算一步就能開啟全新世界。',
+        arrows: [{ from: 'd1', to: 'd8', color: 'green' }, { from: 'g5', to: 'f7', color: 'amber' }, { from: 'f7', to: 'h8', color: 'red' }],
+        traps: {
+          g5f7: '差一步！現在直接 Nf7+ 會被黑后 Qxf7 直接吃掉。想想怎麼先把黑后從 c7 騙走！',
+        },
+      },
+    ];
+
+    // =========================================================================
+    // 4. BOARD VISION RADAR SCENARIOS (Dynamic & Curated Micro-Drills)
+    // =========================================================================
+    // Clean, fun 3–6 target-square Safe Square Radar rounds!
+    const RADAR_SAFE_ROUNDS = [
+      {
+        title: '騎士安全雷達：避開象與車',
+        fen: '4k3/8/2b5/8/4N3/8/1r6/4K3 w - - 0 1',
+        pieceSq: 'e4',
+        desc: '找出白騎士（藍框 e4）全部的安全落點。避開黑象 c6 的斜線與黑車 b2 的直線！',
+      },
+      {
+        title: '騎士安全雷達：小心黑兵的斜前方',
+        fen: '4k3/8/5p2/2r5/3N4/8/6b1/4K3 w - - 0 1',
+        pieceSq: 'd4',
+        desc: '找出白騎士（d4）所有不會被吃的安全落點。別忘了黑兵 f6 是「往下斜吃」e5 與 g5！',
+      },
+      {
+        title: '國王逃生雷達：找所有安全逃生格',
+        fen: '4k3/8/2n5/6b1/4K3/8/1r6/8 w - - 0 1',
+        pieceSq: 'e4',
+        desc: '白王（e4）被黑馬 c6、黑象 g5、黑車 b2 包圍。點出白王所有合法且安全的落點！',
+      },
+      {
+        title: '騎士安全雷達：遠距皇后與騎士交叉火力',
+        fen: '4k3/6q1/8/1n6/4N3/8/8/4K3 w - - 0 1',
+        pieceSq: 'e4',
+        desc: '白騎士（e4）面對黑后 g7 與黑馬 b5。仔細掃描黑后的橫豎斜線，點出所有安全格！',
+      },
+      {
+        title: '國王逃生雷達：突破雙象與城堡封鎖',
+        fen: '4k3/8/1b6/5r2/3K4/8/5b2/8 w - - 0 1',
+        pieceSq: 'd4',
+        desc: '白王（d4）四周危機四伏。逐格檢查 8 個方向，只點擊完全安全的逃生格！',
+      },
+    ];
+
+    const RADAR_HANGING_ROUNDS = [
+      {
+        title: '懸空子掃描 #1：開局中段',
+        fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5',
+        desc: '請點出棋盤上「完全沒有任何黑方隊友保護」的所有黑棋（不含國王與兵）！',
+      },
+      {
+        title: '懸空子掃描 #2：誰沒人保？',
+        fen: 'r2qk2r/ppp2ppp/2n5/3p2b1/3Pn1b1/2N1PN2/PPP2PPP/R1BQKB1R w KQkq - 0 8',
+        desc: '場上有好幾隻越線的黑方輕子。仔細檢查每一隻，點出所有「零防守」的黑方大子/輕子！',
+      },
+      {
+        title: '懸空子掃描 #3：混戰中的免費獵物',
+        fen: '2r2rk1/pp1q1ppp/4p3/n2p4/1b1P4/2NBPN2/PPQ2PPP/R4RK1 w - - 0 12',
+        desc: '中局複雜局面下，請一眼找出完全無人保護的黑方棋子（不含國王與兵）！',
+      },
+      {
+        title: '懸空子掃描 #4：邊線與中心檢查',
+        fen: 'r3k2r/ppp2ppp/2nq4/2bp4/4P3/2N2N2/PPP2PPP/R1BQ1RK1 w kq - 0 10',
+        desc: '別只看中心！掃描棋盤上的每個黑方大子與輕子，點擊完全沒有任何隊友保護的那幾隻！',
+      },
+    ];
+
+    // =========================================================================
+    // 5. PERSISTENT PROGRESS (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'chess_deliberate_practice_v1';
+    function defaultProgress() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        dailyDate: today,
+        dailyCompleted: 0,
+        totalSolved: 0,
+        totalCleanSolves: 0,
+        totalAttempts: 0,
+        radarRounds: 0,
+        radarStreak: 0,
+        boardTheme: 'wood',
+        soundEnabled: true,
+        reviewQueue: [], // puzzle IDs needing clean solve
+        customPuzzles: [], // real-game mistakes saved into deliberate practice!
+        savedGames: [], // up to 5 recent sparring games for re-review
+        skillStats: {
+          vision:  { mastery: 20, solved: 0, clean: 0 },
+          mate:    { mastery: 20, solved: 0, clean: 0 },
+          tactics: { mastery: 20, solved: 0, clean: 0 },
+          opening: { mastery: 20, solved: 0, clean: 0 },
+          cct:     { mastery: 20, solved: 0, clean: 0 },
+        },
+        puzzleHistory: {}, // id -> { solvedCount, lastClean }
+        blunders: { threat: 0, cct: 0, rush: 0, pattern: 0 },
+      };
+    }
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultProgress();
+        const parsed = JSON.parse(raw);
+        const def = defaultProgress();
+        const merged = { ...def, ...parsed };
+        merged.skillStats = { ...def.skillStats, ...(parsed.skillStats || {}) };
+        merged.blunders = { ...def.blunders, ...(parsed.blunders || {}) };
+        merged.customPuzzles = Array.isArray(parsed.customPuzzles) ? parsed.customPuzzles : [];
+        merged.savedGames = Array.isArray(parsed.savedGames) ? parsed.savedGames : [];
+        if (merged.dailyDate !== def.dailyDate) {
+          merged.dailyDate = def.dailyDate;
+          merged.dailyCompleted = 0;
+        }
+        return merged;
+      } catch {
+        return defaultProgress();
+      }
+    }
+    let progress = loadProgress();
+    function saveProgress() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch {}
+    }
+    function findPuzzleById(id) {
+      return PUZZLES.find(x => x.id === id) || (progress.customPuzzles || []).find(x => x.id === id) || null;
+    }
+
+    // =========================================================================
+    // 6. WEB AUDIO SYNTHESIS (Gentle wooden tactile feedback, zero externals)
+    // =========================================================================
+    let audioCtx = null;
+    function playSound(kind) {
+      if (!progress.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (kind === 'move') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.075);
+        } else if (kind === 'capture') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now); osc.stop(now + 0.11);
+        } else if (kind === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now); osc.stop(now + 0.4);
+        } else if (kind === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(185, now);
+          osc.frequency.exponentialRampToValueAtTime(130, now + 0.15);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.start(now); osc.stop(now + 0.18);
+        }
+      } catch {}
+    }
+
+    // =========================================================================
+    // 7. SVG ARROW OVERLAY HELPER
+    // =========================================================================
+    function renderArrows(svgEl, arrows, flipped) {
+      if (!arrows || !arrows.length) {
+        svgEl.innerHTML = '';
+        return;
+      }
+      const colors = {
+        green: 'rgba(16, 185, 129, 0.85)',
+        amber: 'rgba(245, 158, 11, 0.85)',
+        red:   'rgba(239, 68, 68, 0.85)',
+      };
+      const defs = Object.entries(colors).map(([name, fill]) => `
+        <marker id="arrow-${svgEl.id}-${name}" markerWidth="4.5" markerHeight="4.5" refX="2.8" refY="2.25" orient="auto">
+          <polygon points="0 0, 4.5 2.25, 0 4.5" fill="${fill}" />
+        </marker>
+      `).join('');
+
+      const lines = arrows.map(a => {
+        const f = algebraicToRC(a.from);
+        const t = algebraicToRC(a.to);
+        const fc = flipped ? 7 - f.c : f.c, fr = flipped ? 7 - f.r : f.r;
+        const tc = flipped ? 7 - t.c : t.c, tr = flipped ? 7 - t.r : t.r;
+        const x1 = fc * 100 + 50, y1 = fr * 100 + 50;
+        const x2 = tc * 100 + 50, y2 = tr * 100 + 50;
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const sx = x1 + ux * 18, sy = y1 + uy * 18;
+        const ex = x2 - ux * 22, ey = y2 - uy * 22;
+        const cKey = colors[a.color] ? a.color : 'green';
+        return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${colors[cKey]}" stroke-width="14" stroke-linecap="round" marker-end="url(#arrow-${svgEl.id}-${cKey})" />`;
+      }).join('');
+
+      svgEl.innerHTML = `<defs>${defs}</defs>${lines}`;
+    }
+
+    // =========================================================================
+    // 8. PRACTICE WORKSPACE STATE & LOGIC
+    // =========================================================================
+    const practice = {
+      activeTab: 'practice',
+      mode: 'daily', // 'daily' | 'review' | 'skill'
+      selectedSkill: 'vision',
+      queue: [],
+      queueIndex: 0,
+      sessionResults: [], // { id, clean, timeSec }
+      puzzle: null,
+      state: null,
+      stepIndex: 0,
+      flipped: false,
+      selectedSq: null,
+      lastMove: null,
+      hintLevel: 0,
+      hadMistakeThisPuzzle: false,
+      usedHintThisPuzzle: false,
+      solved: false,
+      wrongFlashSq: null,
+      arrows: [],
+      thinkSeconds: 0,
+      timerHandle: null,
+      pendingPromoMove: null,
+    };
+
+    function getWeakestSkillId() {
+      let weakest = SKILLS[0].id;
+      let minVal = Infinity;
+      for (const s of SKILLS) {
+        const m = progress.skillStats[s.id]?.mastery ?? 20;
+        if (m < minVal) { minVal = m; weakest = s.id; }
+      }
+      return weakest;
+    }
+
+    function buildSmartDailyQueue() {
+      const picked = [];
+      const pickedIds = new Set();
+      // 1. Up to 2 puzzles from Review Queue (error-driven repetition, including real-game blunders!)
+      for (const id of progress.reviewQueue) {
+        if (picked.length >= 2) break;
+        const p = findPuzzleById(id);
+        if (p && !pickedIds.has(p.id)) { picked.push(p); pickedIds.add(p.id); }
+      }
+      // 2. Prioritize skills sorted by lowest mastery first
+      const sortedSkills = [...SKILLS].sort((a, b) =>
+        (progress.skillStats[a.id]?.mastery ?? 20) - (progress.skillStats[b.id]?.mastery ?? 20)
+      );
+      for (const sk of sortedSkills) {
+        if (picked.length >= 5) break;
+        const candidates = PUZZLES.filter(p => p.skill === sk.id && !pickedIds.has(p.id));
+        // Prefer least-solved puzzle in that skill
+        candidates.sort((a, b) =>
+          (progress.puzzleHistory[a.id]?.solvedCount || 0) - (progress.puzzleHistory[b.id]?.solvedCount || 0)
+        );
+        if (candidates.length) {
+          picked.push(candidates[0]);
+          pickedIds.add(candidates[0].id);
+        }
+      }
+      // Fill up to 5 if needed
+      for (const p of PUZZLES) {
+        if (picked.length >= 5) break;
+        if (!pickedIds.has(p.id)) { picked.push(p); pickedIds.add(p.id); }
+      }
+      return picked;
+    }
+
+    function startPracticeMode(mode, skillId = null) {
+      practice.mode = mode;
+      if (skillId) practice.selectedSkill = skillId;
+      practice.sessionResults = [];
+      document.getElementById('session-summary-card').classList.add('hidden');
+
+      if (mode === 'daily') {
+        practice.queue = buildSmartDailyQueue();
+      } else if (mode === 'review') {
+        practice.queue = progress.reviewQueue.map(id => findPuzzleById(id)).filter(Boolean);
+        if (practice.queue.length === 0) {
+          // Graceful fallback: inform user and show weakest skill
+          practice.queue = PUZZLES.filter(p => p.skill === getWeakestSkillId());
+        }
+      } else {
+        practice.queue = PUZZLES.filter(p => p.skill === practice.selectedSkill);
+      }
+      practice.queueIndex = 0;
+      loadCurrentPuzzle();
+      renderModeChrome();
+    }
+
+    function startPacerTimer() {
+      if (practice.timerHandle) clearInterval(practice.timerHandle);
+      practice.thinkSeconds = 0;
+      updatePacerUI();
+      practice.timerHandle = setInterval(() => {
+        if (!practice.solved && practice.activeTab === 'practice') {
+          practice.thinkSeconds++;
+          updatePacerUI();
+        }
+      }, 1000);
+    }
+
+    function updatePacerUI() {
+      const el = document.getElementById('pacer-pill');
+      const s = practice.thinkSeconds;
+      if (s < 5 && !practice.solved) {
+        el.textContent = `先觀察 ${s}s`;
+        el.className = 'px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums';
+      } else {
+        el.textContent = `思考 ${s}s · 已充分觀察`;
+        el.className = 'px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--success)] tabular-nums';
+      }
+    }
+
+    function loadCurrentPuzzle() {
+      const p = practice.queue[practice.queueIndex] || PUZZLES[0];
+      practice.puzzle = p;
+      practice.state = parseFEN(p.fen);
+      practice.stepIndex = 0;
+      practice.flipped = practice.state.turn === 'b';
+      practice.selectedSq = null;
+      practice.lastMove = null;
+      practice.hintLevel = 0;
+      practice.hadMistakeThisPuzzle = false;
+      practice.usedHintThisPuzzle = false;
+      practice.solved = false;
+      practice.wrongFlashSq = null;
+      practice.arrows = [];
+      practice.pendingPromoMove = null;
+
+      // Reset CCT checkboxes
+      document.querySelectorAll('.cct-check').forEach(cb => { cb.checked = false; });
+      document.getElementById('cct-count').textContent = '0/3';
+
+      // Reset hint & feedback cards
+      document.getElementById('hint-box').classList.add('hidden');
+      document.getElementById('hint-box').textContent = '';
+      document.getElementById('feedback-card').classList.add('hidden');
+      document.getElementById('mental-model-box').classList.add('hidden');
+      document.getElementById('blunder-tag-box').classList.add('hidden');
+      document.getElementById('blunder-tag-saved').classList.add('hidden');
+      document.getElementById('next-action-row').classList.add('hidden');
+
+      // Populate mission panel
+      const sk = SKILLS.find(s => s.id === p.skill);
+      document.getElementById('puzzle-skill-tag').textContent = sk ? sk.name : p.skill;
+      document.getElementById('puzzle-diff-tag').textContent = '難度 ' + '★'.repeat(p.diff) + '☆'.repeat(3 - p.diff);
+      const inReview = progress.reviewQueue.includes(p.id);
+      document.getElementById('puzzle-review-tag').classList.toggle('hidden', !inReview);
+      document.getElementById('puzzle-title').textContent = p.title;
+      document.getElementById('puzzle-prompt').textContent = p.prompt;
+
+      const playerSteps = Math.ceil(p.solution.length / 2);
+      const mmBadge = document.getElementById('multi-move-badge');
+      mmBadge.classList.toggle('hidden', playerSteps <= 1);
+      mmBadge.textContent = `${playerSteps} 步連招`;
+
+      document.getElementById('puzzle-meta-line').textContent =
+        practice.mode === 'review' && progress.reviewQueue.length === 0
+          ? '目前沒有待復盤錯題，已自動帶你加強最弱項！'
+          : `題目編號 #${p.id.toUpperCase()} · ${sk?.name}`;
+
+      startPacerTimer();
+      renderModeChrome();
+      renderPracticeBoard();
+    }
+
+    function renderPracticeBoard() {
+      const boardEl = document.getElementById('practice-board');
+      const st = practice.state;
+      const legals = practice.solved ? [] : generateLegalMoves(st);
+      const legalFromSelected = practice.selectedSq
+        ? legals.filter(m => m.from.r === practice.selectedSq.r && m.from.c === practice.selectedSq.c)
+        : [];
+      const legalTargetSet = new Set(legalFromSelected.map(m => `${m.to.r},${m.to.c}`));
+      const kingInCheckSq = isInCheck(st.board, st.turn) ? findKing(st.board, st.turn) : null;
+
+      // Hint level 2 piece highlight
+      let hintFromSq = null;
+      if (practice.hintLevel >= 2 && !practice.solved) {
+        const expected = practice.puzzle.solution[practice.stepIndex];
+        if (expected) hintFromSq = algebraicToRC(expected.slice(0, 2));
+      }
+
+      // Turn indicator
+      const turnDot = document.getElementById('turn-indicator-dot');
+      const turnTxt = document.getElementById('turn-indicator-text');
+      const isWhiteTurn = st.turn === 'w';
+      turnDot.style.backgroundColor = isWhiteTurn ? '#ffffff' : '#1f2328';
+      turnTxt.textContent = practice.solved
+        ? '本題已完成'
+        : (isWhiteTurn ? '白方走子' : '黑方走子');
+
+      boardEl.className = `board-${progress.boardTheme} grid grid-cols-8 aspect-square w-full relative`;
+      let html = '';
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = practice.flipped ? 7 - vr : vr;
+          const c = practice.flipped ? 7 - vc : vc;
+          const isLight = (r + c) % 2 === 0;
+          const p = st.board[r][c];
+          const isSel = practice.selectedSq && practice.selectedSq.r === r && practice.selectedSq.c === c;
+          const isLast = practice.lastMove &&
+            ((practice.lastMove.from.r === r && practice.lastMove.from.c === c) ||
+             (practice.lastMove.to.r === r && practice.lastMove.to.c === c));
+          const isCheck = kingInCheckSq && kingInCheckSq.r === r && kingInCheckSq.c === c;
+          const isHintPiece = hintFromSq && hintFromSq.r === r && hintFromSq.c === c;
+          const isWrong = practice.wrongFlashSq && practice.wrongFlashSq.r === r && practice.wrongFlashSq.c === c;
+          const isLegalDest = legalTargetSet.has(`${r},${c}`);
+
+          const classes = [
+            'square-btn relative flex items-center justify-center p-0 border-0 cursor-pointer focus:outline-none',
+            isLight ? 'sq-light' : 'sq-dark',
+            isLast ? 'sq-last' : '',
+            isSel ? 'sq-selected' : '',
+            isCheck ? 'sq-check' : '',
+            isHintPiece ? 'sq-hint-piece' : '',
+            isWrong ? 'sq-wrong-flash' : '',
+          ].join(' ');
+
+          const coordCls = isLight ? 'coord-light' : 'coord-dark';
+          const rankLabel = vc === 0 ? `<span class="absolute top-0.5 left-1 text-xs font-bold leading-none pointer-events-none ${coordCls}">${8 - r}</span>` : '';
+          const fileLabel = vr === 7 ? `<span class="absolute bottom-0.5 right-1 text-xs font-bold leading-none pointer-events-none ${coordCls}">${String.fromCharCode(97 + c)}</span>` : '';
+
+          let marker = '';
+          if (isLegalDest) {
+            marker = p ? `<span class="legal-capture-ring"></span>` : `<span class="legal-dot"></span>`;
+          }
+
+          html += `<button type="button" data-r="${r}" data-c="${c}" class="${classes}" aria-label="${rcToAlgebraic(r, c)}">
+            ${rankLabel}${fileLabel}
+            ${p ? pieceSVG(p.color, p.type) : ''}
+            ${marker}
+          </button>`;
+        }
+      }
+      boardEl.innerHTML = html;
+      renderArrows(document.getElementById('practice-arrows'), practice.arrows, practice.flipped);
+    }
+
+    function handlePracticeSquareClick(r, c) {
+      if (practice.solved) return;
+      // Ignore clicks while opponent auto-reply is pending
+      if (practice.stepIndex % 2 === 1) return;
+
+      const st = practice.state;
+      const clickedPiece = st.board[r][c];
+      const legals = generateLegalMoves(st);
+
+      if (practice.selectedSq) {
+        if (practice.selectedSq.r === r && practice.selectedSq.c === c) {
+          practice.selectedSq = null;
+          renderPracticeBoard();
+          return;
+        }
+        const matchingMoves = legals.filter(m =>
+          m.from.r === practice.selectedSq.r && m.from.c === practice.selectedSq.c &&
+          m.to.r === r && m.to.c === c
+        );
+        if (matchingMoves.length > 0) {
+          if (matchingMoves.length > 1 && matchingMoves[0].promo) {
+            // Open promotion selector
+            openPromoModal(matchingMoves, st.turn);
+            return;
+          }
+          attemptPlayerMove(matchingMoves[0]);
+          return;
+        }
+      }
+
+      // Select own piece
+      if (clickedPiece && clickedPiece.color === st.turn) {
+        practice.selectedSq = { r, c };
+        renderPracticeBoard();
+      } else {
+        practice.selectedSq = null;
+        renderPracticeBoard();
+      }
+    }
+
+    function openPromoModal(moves, color, onChoose = null) {
+      const modal = document.getElementById('promo-modal');
+      const wrap = document.getElementById('promo-choices');
+      wrap.innerHTML = ['q', 'r', 'b', 'n'].map(pr => `
+        <button type="button" data-promo="${pr}" class="aspect-square rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-center p-2 cursor-pointer">
+          ${pieceSVG(color, pr)}
+        </button>
+      `).join('');
+      practice.pendingPromoMove = moves;
+      modal.classList.remove('hidden');
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const chosen = moves.find(m => m.promo === btn.dataset.promo);
+          modal.classList.add('hidden');
+          practice.pendingPromoMove = null;
+          if (chosen) {
+            if (onChoose) onChoose(chosen);
+            else attemptPlayerMove(chosen);
+          }
+        });
+      });
+    }
+
+    function diagnoseWrongMove(move, nextState, puzzle) {
+      const uci = move.uci;
+      if (puzzle.traps && puzzle.traps[uci]) {
+        return { text: puzzle.traps[uci], arrows: [] };
+      }
+      const movedPiece = nextState.board[move.to.r][move.to.c];
+      const opp = nextState.turn; // opponent is now to move
+      const attackers = getAttackers(nextState.board, move.to.r, move.to.c, opp);
+      const defenders = getAttackers(nextState.board, move.to.r, move.to.c, movedPiece.color);
+
+      if (attackers.length > 0 && defenders.length === 0) {
+        const atk = attackers[0];
+        const atkSq = rcToAlgebraic(atk.r, atk.c);
+        const destSq = rcToAlgebraic(move.to.r, move.to.c);
+        return {
+          text: `小心！把${PIECE_NAMES_ZH[movedPiece.type]}走到 ${destSq} 是無保護的危險格，對手在 ${atkSq} 的${PIECE_NAMES_ZH[atk.piece.type]}會直接把它吃掉（見紅箭頭）！`,
+          arrows: [{ from: atkSq, to: destSq, color: 'red' }],
+        };
+      }
+      if (attackers.length > 0 && (movedPiece.type === 'q' || movedPiece.type === 'r')) {
+        const lowerAtk = attackers.find(a => a.piece.type === 'p' || a.piece.type === 'n' || a.piece.type === 'b');
+        if (lowerAtk) {
+          const atkSq = rcToAlgebraic(lowerAtk.r, lowerAtk.c);
+          const destSq = rcToAlgebraic(move.to.r, move.to.c);
+          return {
+            text: `這步虧大了！你把高價值的${PIECE_NAMES_ZH[movedPiece.type]}送到 ${destSq}，對手 ${atkSq} 的${PIECE_NAMES_ZH[lowerAtk.piece.type]}可以直接用小換大！`,
+            arrows: [{ from: atkSq, to: destSq, color: 'red' }],
+          };
+        }
+      }
+      if (practice.thinkSeconds < 4) {
+        return {
+          text: `這不是最佳解，而且你只思考了 ${practice.thinkSeconds} 秒就出手了！先用右側 CCT 清單檢查「將軍 → 吃子 → 威脅」，再試一次。`,
+          arrows: [],
+        };
+      }
+      return {
+        text: '這步沒抓住局面的關鍵機會。可以勾選右側 CCT 清單重新掃描「將軍與無保護棋子」，或點「提示 1」獲得思考方向！',
+        arrows: [],
+      };
+    }
+
+    function attemptPlayerMove(move) {
+      const p = practice.puzzle;
+      const expectedUci = p.solution[practice.stepIndex];
+      const nextState = applyMove(practice.state, move);
+
+      let isCorrect = move.uci === expectedUci;
+      if (!isCorrect && p.acceptAnyMate && practice.stepIndex === p.solution.length - 1 && isCheckmate(nextState)) {
+        isCorrect = true;
+      }
+      if (!isCorrect && p.altLastMoves && practice.stepIndex === p.solution.length - 1 && p.altLastMoves.includes(move.uci)) {
+        isCorrect = true;
+      }
+      if (!isCorrect && p.acceptNearBest && typeof minimax === 'function') {
+        const isW = practice.state.turn === 'w';
+        const playedVal = minimax(nextState, 1, -Infinity, Infinity, !isW);
+        const bestVal = typeof p.bestEval === 'number' ? p.bestEval : playedVal;
+        const cpLoss = isW ? (bestVal - playedVal) : (playedVal - bestVal);
+        if (cpLoss <= 65) isCorrect = true;
+      }
+
+      if (!isCorrect) {
+        practice.hadMistakeThisPuzzle = true;
+        practice.selectedSq = null;
+        practice.wrongFlashSq = move.to;
+        if (!progress.reviewQueue.includes(p.id)) {
+          progress.reviewQueue.push(p.id);
+          saveProgress();
+        }
+        playSound('error');
+        const diag = diagnoseWrongMove(move, nextState, p);
+        practice.arrows = diag.arrows;
+        showFeedback({
+          type: 'error',
+          heading: '這步有盲點，先退回再想想',
+          body: diag.text,
+          delta: '已加入錯題重練',
+        });
+        renderPracticeBoard();
+        updateHeaderBadges();
+        setTimeout(() => { practice.wrongFlashSq = null; }, 560);
+        return;
+      }
+
+      // Correct move!
+      practice.state = nextState;
+      practice.lastMove = { from: move.from, to: move.to };
+      practice.selectedSq = null;
+      practice.arrows = [];
+      practice.stepIndex++;
+      playSound(move.capture ? 'capture' : 'move');
+      renderPracticeBoard();
+
+      if (practice.stepIndex >= p.solution.length) {
+        completeCurrentPuzzle();
+      } else {
+        // Multi-move puzzle: show interim praise and play opponent reply
+        showFeedback({
+          type: 'info',
+          heading: '好棋！繼續算完第二步',
+          body: '第一步完全命中！對手被迫回應了，現在收下你的戰果！',
+          delta: '連招進行中',
+        });
+        const replyUci = p.solution[practice.stepIndex];
+        setTimeout(() => {
+          const legals = generateLegalMoves(practice.state);
+          const replyMove = legals.find(m => m.uci === replyUci);
+          if (replyMove) {
+            practice.state = applyMove(practice.state, replyMove);
+            practice.lastMove = { from: replyMove.from, to: replyMove.to };
+            practice.stepIndex++;
+            playSound(replyMove.capture ? 'capture' : 'move');
+            renderPracticeBoard();
+          }
+        }, 420);
+      }
+    }
+
+    function completeCurrentPuzzle() {
+      const p = practice.puzzle;
+      practice.solved = true;
+      practice.arrows = p.arrows || [];
+      playSound('success');
+
+      const isClean = !practice.hadMistakeThisPuzzle && !practice.usedHintThisPuzzle;
+      progress.totalSolved++;
+      progress.totalAttempts++;
+      if (isClean) progress.totalCleanSolves++;
+
+      // Update puzzle history
+      const hist = progress.puzzleHistory[p.id] || { solvedCount: 0, lastClean: false };
+      hist.solvedCount++;
+      hist.lastClean = isClean;
+      progress.puzzleHistory[p.id] = hist;
+
+      // Update skill mastery
+      const sk = progress.skillStats[p.skill];
+      const delta = isClean ? 12 : (practice.hadMistakeThisPuzzle ? 3 : 5);
+      sk.mastery = Math.min(100, sk.mastery + delta);
+      sk.solved++;
+      if (isClean) sk.clean++;
+
+      // Review Queue logic (Error-driven mastery!)
+      let reviewNote = '';
+      if (isClean && progress.reviewQueue.includes(p.id)) {
+        progress.reviewQueue = progress.reviewQueue.filter(id => id !== p.id);
+        reviewNote = '（已從錯題清單清零！）';
+      } else if (!isClean && !progress.reviewQueue.includes(p.id)) {
+        progress.reviewQueue.push(p.id);
+        reviewNote = '（因曾提示/失誤，保留在錯題重練）';
+      }
+
+      if (practice.mode === 'daily') {
+        practice.sessionResults.push({ id: p.id, clean: isClean, timeSec: practice.thinkSeconds });
+        if (progress.dailyCompleted < 5) progress.dailyCompleted++;
+      }
+
+      saveProgress();
+      updateHeaderBadges();
+      renderModeChrome();
+      renderPracticeBoard();
+
+      showFeedback({
+        type: 'success',
+        heading: isClean ? '精準掌握！一次答對' : '完成解答！記住這個棋型',
+        body: p.explanation + (reviewNote ? ' ' + reviewNote : ''),
+        delta: `+${delta}% 熟練度`,
+        mentalModel: p.mentalModel,
+      });
+
+      // If daily 5 completed, also reveal session debrief
+      if (practice.mode === 'daily' && practice.sessionResults.length >= practice.queue.length) {
+        renderSessionSummary();
+      }
+    }
+
+    function showFeedback({ type, heading, body, delta, mentalModel }) {
+      const card = document.getElementById('feedback-card');
+      const badge = document.getElementById('feedback-badge');
+      const hEl = document.getElementById('feedback-heading');
+      const bEl = document.getElementById('feedback-body');
+      const dEl = document.getElementById('feedback-delta');
+      const mmBox = document.getElementById('mental-model-box');
+      const mmTxt = document.getElementById('mental-model-text');
+      const btBox = document.getElementById('blunder-tag-box');
+      const nextRow = document.getElementById('next-action-row');
+
+      card.classList.remove('hidden');
+      hEl.textContent = heading;
+      bEl.textContent = body;
+      dEl.textContent = delta || '';
+
+      if (type === 'success') {
+        badge.textContent = '成功';
+        badge.style.backgroundColor = 'var(--success)';
+        badge.style.color = '#ffffff';
+        dEl.style.color = 'var(--success)';
+        btBox.classList.add('hidden');
+        if (mentalModel) {
+          mmBox.classList.remove('hidden');
+          mmTxt.textContent = mentalModel;
+        }
+        nextRow.classList.remove('hidden');
+        const hasMore = practice.queueIndex < practice.queue.length - 1;
+        document.getElementById('btn-next-puzzle').textContent =
+          (practice.mode === 'daily' && !hasMore) ? '查看今日總結' : '下一題 →';
+      } else if (type === 'error') {
+        badge.textContent = '診斷';
+        badge.style.backgroundColor = 'var(--error)';
+        badge.style.color = '#ffffff';
+        dEl.style.color = 'var(--warning)';
+        mmBox.classList.add('hidden');
+        btBox.classList.remove('hidden');
+        document.getElementById('blunder-tag-saved').classList.add('hidden');
+        nextRow.classList.add('hidden');
+      } else {
+        badge.textContent = '進行中';
+        badge.style.backgroundColor = 'var(--primary)';
+        badge.style.color = 'var(--primary-foreground)';
+        dEl.style.color = 'var(--primary)';
+        mmBox.classList.add('hidden');
+        btBox.classList.add('hidden');
+        nextRow.classList.add('hidden');
+      }
+    }
+
+    function renderSessionSummary() {
+      const sumCard = document.getElementById('session-summary-card');
+      const total = practice.sessionResults.length || 1;
+      const cleanCount = practice.sessionResults.filter(r => r.clean).length;
+      const avgTime = Math.round(practice.sessionResults.reduce((acc, r) => acc + r.timeSec, 0) / total);
+      document.getElementById('sum-accuracy').textContent = `${Math.round((cleanCount / total) * 100)}%`;
+      document.getElementById('sum-time').textContent = `${avgTime}s`;
+      document.getElementById('sum-review').textContent = `${progress.reviewQueue.length}`;
+
+      const weakest = SKILLS.find(s => s.id === getWeakestSkillId());
+      document.getElementById('sum-coach-note').textContent =
+        progress.reviewQueue.length > 0
+          ? `刻意練習建議：你目前有 ${progress.reviewQueue.length} 題待復盤錯題。趁記憶最清晰時立刻「重練錯題」直到一次清零，進步速度會比狂刷新題快 3 倍！`
+          : `太棒了！錯題已全數清零。接下來建議針對目前熟練度最低的「${weakest.name}」進行專項微技能強化，或玩 3 回合棋盤視覺雷達。`;
+      sumCard.classList.remove('hidden');
+    }
+
+    function renderModeChrome() {
+      const pillStyles = (active) => active
+        ? 'mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+
+      document.getElementById('mode-daily').className = pillStyles(practice.mode === 'daily');
+      document.getElementById('mode-review').className = pillStyles(practice.mode === 'review');
+      document.getElementById('mode-skill').className = pillStyles(practice.mode === 'skill');
+      document.getElementById('review-count-inline').textContent = progress.reviewQueue.length;
+
+      const skillWrap = document.getElementById('skill-filter-wrap');
+      skillWrap.classList.toggle('hidden', practice.mode !== 'skill');
+      if (practice.mode === 'skill') {
+        skillWrap.innerHTML = SKILLS.map(s => {
+          const active = practice.selectedSkill === s.id;
+          return `<button type="button" data-skill="${s.id}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap cursor-pointer ${
+            active
+              ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold'
+              : 'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-[var(--border)]'
+          }">${s.name} (${progress.skillStats[s.id]?.mastery ?? 20}%)</button>`;
+        }).join('');
+        skillWrap.querySelectorAll('.skill-chip').forEach(btn => {
+          btn.addEventListener('click', () => startPracticeMode('skill', btn.dataset.skill));
+        });
+      }
+
+      // Progress dots
+      const total = practice.queue.length;
+      document.getElementById('session-label').textContent = `第 ${practice.queueIndex + 1} / ${total} 題`;
+      const dotsEl = document.getElementById('session-dots');
+      dotsEl.innerHTML = practice.queue.map((p, idx) => {
+        let colorStyle = 'background-color: var(--border);';
+        if (idx < practice.sessionResults.length && practice.mode === 'daily') {
+          colorStyle = practice.sessionResults[idx].clean
+            ? 'background-color: var(--success);'
+            : 'background-color: var(--warning);';
+        } else if (idx === practice.queueIndex) {
+          colorStyle = 'background-color: var(--primary);';
+        }
+        return `<span class="w-2.5 h-2.5 rounded-full inline-block" style="${colorStyle}"></span>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. BOARD VISION RADAR DRILL
+    // =========================================================================
+    const radar = {
+      mode: 'safe', // 'safe' | 'hanging'
+      roundIdx: 0,
+      state: null,
+      targetSquares: new Set(),
+      foundSquares: new Set(),
+      wrongSquares: new Set(),
+      arrows: [],
+      hadMistake: false,
+      completed: false,
+    };
+
+    function getGeometricDestinations(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const dests = [];
+      if (p.type === 'k') {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && board[nr][nc]?.color !== p.color) dests.push({ from: { r, c }, to: { r: nr, c: nc } });
+        }
+      } else if (p.type === 'n') {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && board[nr][nc]?.color !== p.color) dests.push({ from: { r, c }, to: { r: nr, c: nc } });
+        }
+      } else {
+        const dirs = [];
+        if (p.type === 'r' || p.type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (p.type === 'b' || p.type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!board[nr][nc]) dests.push({ from: { r, c }, to: { r: nr, c: nc } });
+            else { if (board[nr][nc].color !== p.color) dests.push({ from: { r, c }, to: { r: nr, c: nc } }); break; }
+            nr += dr; nc += dc;
+          }
+        }
+      }
+      return dests;
+    }
+
+    function loadRadarRound() {
+      radar.foundSquares = new Set();
+      radar.wrongSquares = new Set();
+      radar.arrows = [];
+      radar.hadMistake = false;
+      radar.completed = false;
+
+      if (radar.mode === 'safe') {
+        const sc = RADAR_SAFE_ROUNDS[radar.roundIdx % RADAR_SAFE_ROUNDS.length];
+        radar.state = parseFEN(sc.fen);
+        const pieceRC = algebraicToRC(sc.pieceSq);
+        const dests = getGeometricDestinations(radar.state.board, pieceRC.r, pieceRC.c);
+        radar.targetSquares = new Set();
+        for (const m of dests) {
+          // Test if destination square is safe from all Black attacks after moving there
+          const next = applyMove(radar.state, m);
+          const atks = getAttackers(next.board, m.to.r, m.to.c, 'b');
+          if (atks.length === 0) radar.targetSquares.add(`${m.to.r},${m.to.c}`);
+        }
+        document.getElementById('radar-tag').textContent = '安全落點雷達';
+        document.getElementById('radar-title').textContent = sc.title;
+        document.getElementById('radar-desc').textContent = sc.desc;
+        document.getElementById('radar-feedback').textContent =
+          `藍框棋子共有 ${radar.targetSquares.size} 個「完全安全」的落點。逐一點擊找出它們！`;
+      } else {
+        const sc = RADAR_HANGING_ROUNDS[radar.roundIdx % RADAR_HANGING_ROUNDS.length];
+        radar.state = parseFEN(sc.fen);
+        radar.targetSquares = new Set();
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = radar.state.board[r][c];
+            if (p && p.color === 'b' && p.type !== 'k' && p.type !== 'p') {
+              const defenders = getAttackers(radar.state.board, r, c, 'b');
+              if (defenders.length === 0) radar.targetSquares.add(`${r},${c}`);
+            }
+          }
+        }
+        document.getElementById('radar-tag').textContent = '免費子掃描雷達';
+        document.getElementById('radar-title').textContent = sc.title;
+        document.getElementById('radar-desc').textContent = sc.desc;
+        document.getElementById('radar-feedback').textContent =
+          `這張棋盤上有 ${radar.targetSquares.size} 隻「零防守」的黑方棋子（不含國王與兵）。全部點出來！`;
+      }
+
+      renderRadarChrome();
+      renderRadarBoard();
+    }
+
+    function renderRadarChrome() {
+      const btnCls = (active) => active
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      document.getElementById('radar-mode-safe').className = btnCls(radar.mode === 'safe');
+      document.getElementById('radar-mode-hanging').className = btnCls(radar.mode === 'hanging');
+      document.getElementById('radar-streak').textContent = progress.radarStreak;
+      document.getElementById('radar-rounds').textContent = progress.radarRounds;
+      document.getElementById('radar-progress').textContent = `已找到 ${radar.foundSquares.size} / ${radar.targetSquares.size}`;
+    }
+
+    function renderRadarBoard() {
+      const boardEl = document.getElementById('radar-board');
+      boardEl.className = `board-${progress.boardTheme} grid grid-cols-8 aspect-square w-full relative`;
+      const st = radar.state;
+      const focusSq = radar.mode === 'safe'
+        ? algebraicToRC(RADAR_SAFE_ROUNDS[radar.roundIdx % RADAR_SAFE_ROUNDS.length].pieceSq)
+        : null;
+
+      let html = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isLight = (r + c) % 2 === 0;
+          const key = `${r},${c}`;
+          const p = st.board[r][c];
+          const isFocus = focusSq && focusSq.r === r && focusSq.c === c;
+          const isFound = radar.foundSquares.has(key);
+          const isWrong = radar.wrongSquares.has(key);
+
+          const classes = [
+            'square-btn relative flex items-center justify-center p-0 border-0 cursor-pointer focus:outline-none',
+            isLight ? 'sq-light' : 'sq-dark',
+            isFocus ? 'sq-radar-target' : '',
+            isFound ? 'sq-radar-safe' : '',
+            isWrong ? 'sq-radar-danger' : '',
+          ].join(' ');
+          const coordCls = isLight ? 'coord-light' : 'coord-dark';
+          const rankLabel = c === 0 ? `<span class="absolute top-0.5 left-1 text-xs font-bold leading-none pointer-events-none ${coordCls}">${8 - r}</span>` : '';
+          const fileLabel = r === 7 ? `<span class="absolute bottom-0.5 right-1 text-xs font-bold leading-none pointer-events-none ${coordCls}">${String.fromCharCode(97 + c)}</span>` : '';
+
+          html += `<button type="button" data-r="${r}" data-c="${c}" class="${classes}" aria-label="${rcToAlgebraic(r, c)}">
+            ${rankLabel}${fileLabel}
+            ${p ? pieceSVG(p.color, p.type) : ''}
+          </button>`;
+        }
+      }
+      boardEl.innerHTML = html;
+      renderArrows(document.getElementById('radar-arrows'), radar.arrows, false);
+    }
+
+    function handleRadarClick(r, c) {
+      if (radar.completed) return;
+      const key = `${r},${c}`;
+      const sqName = rcToAlgebraic(r, c);
+      const fb = document.getElementById('radar-feedback');
+
+      if (radar.targetSquares.has(key)) {
+        if (radar.foundSquares.has(key)) return;
+        radar.foundSquares.add(key);
+        radar.arrows = [];
+        playSound('move');
+        if (radar.foundSquares.size === radar.targetSquares.size) {
+          radar.completed = true;
+          progress.radarRounds++;
+          progress.radarStreak = radar.hadMistake ? 0 : progress.radarStreak + 1;
+          progress.skillStats.vision.mastery = Math.min(100, progress.skillStats.vision.mastery + (radar.hadMistake ? 3 : 6));
+          saveProgress();
+          playSound('success');
+          fb.textContent = radar.hadMistake
+            ? '全部找到了！雖然過程踩過地雷，但透過紅箭頭你已經記住攻擊線。點「下一回合」繼續練！'
+            : '零失誤全對！你的棋盤安全雷達越來越敏銳了，點「下一回合」挑戰下一題！';
+        } else {
+          fb.textContent = `正確！${sqName} 是目標之一，還差 ${radar.targetSquares.size - radar.foundSquares.size} 個！`;
+        }
+      } else {
+        radar.hadMistake = true;
+        radar.wrongSquares.add(key);
+        playSound('error');
+        if (radar.mode === 'safe') {
+          const sc = RADAR_SAFE_ROUNDS[radar.roundIdx % RADAR_SAFE_ROUNDS.length];
+          const pieceRC = algebraicToRC(sc.pieceSq);
+          const dests = getGeometricDestinations(radar.state.board, pieceRC.r, pieceRC.c);
+          const matched = dests.find(m => m.to.r === r && m.to.c === c);
+          if (!matched) {
+            fb.textContent = `${sqName} 不是藍框棋子一步能走到的格喔！`;
+            radar.arrows = [];
+          } else {
+            const next = applyMove(radar.state, matched);
+            const atks = getAttackers(next.board, r, c, 'b');
+            radar.arrows = atks.map(a => ({ from: rcToAlgebraic(a.r, a.c), to: sqName, color: 'red' }));
+            const atkDesc = atks.map(a => `${rcToAlgebraic(a.r, a.c)} 的黑${PIECE_NAMES_ZH[a.piece.type]}`).join('、');
+            fb.textContent = `危險！走到 ${sqName} 會被 ${atkDesc} 攻擊（見紅箭頭）！`;
+          }
+        } else {
+          const p = radar.state.board[r][c];
+          if (!p || p.color !== 'b' || p.type === 'k' || p.type === 'p') {
+            fb.textContent = `請點選黑方的大子或輕子（車、馬、象、后），不含國王與兵。`;
+            radar.arrows = [];
+          } else {
+            const defs = getAttackers(radar.state.board, r, c, 'b');
+            radar.arrows = defs.map(d => ({ from: rcToAlgebraic(d.r, d.c), to: sqName, color: 'amber' }));
+            const defDesc = defs.map(d => `${rcToAlgebraic(d.r, d.c)} 的黑${PIECE_NAMES_ZH[d.piece.type]}`).join('、');
+            fb.textContent = `${sqName} 的黑${PIECE_NAMES_ZH[p.type]}其實有人保護！看黃箭頭：${defDesc} 正守著它。`;
+          }
+        }
+      }
+      renderRadarChrome();
+      renderRadarBoard();
+    }
+
+    function revealRadarRays() {
+      const arrows = [];
+      if (radar.mode === 'safe') {
+        const sc = RADAR_SAFE_ROUNDS[radar.roundIdx % RADAR_SAFE_ROUNDS.length];
+        const pieceRC = algebraicToRC(sc.pieceSq);
+        const dests = getGeometricDestinations(radar.state.board, pieceRC.r, pieceRC.c);
+        for (const m of dests) {
+          const next = applyMove(radar.state, m);
+          const atks = getAttackers(next.board, m.to.r, m.to.c, 'b');
+          for (const a of atks) {
+            arrows.push({ from: rcToAlgebraic(a.r, a.c), to: rcToAlgebraic(m.to.r, m.to.c), color: 'red' });
+          }
+        }
+      } else {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = radar.state.board[r][c];
+          if (p && p.color === 'b' && p.type !== 'k' && p.type !== 'p') {
+            const defs = getAttackers(radar.state.board, r, c, 'b');
+            for (const d of defs) arrows.push({ from: rcToAlgebraic(d.r, d.c), to: rcToAlgebraic(r, c), color: 'amber' });
+          }
+        }
+      }
+      radar.arrows = arrows;
+      renderRadarBoard();
+    }
+
+    // =========================================================================
+    // 10. MASTERY & BLUNDER PROFILE VIEW
+    // =========================================================================
+    function renderMasteryView() {
+      document.getElementById('stat-total-solved').textContent = progress.totalSolved;
+      document.getElementById('stat-clean-rate').textContent =
+        progress.totalAttempts > 0 ? `${Math.round((progress.totalCleanSolves / progress.totalAttempts) * 100)}%` : '—';
+      document.getElementById('stat-review-queue').textContent = progress.reviewQueue.length;
+      document.getElementById('stat-radar-rounds').textContent = progress.radarRounds;
+
+      // Skill bars
+      const listEl = document.getElementById('mastery-skill-list');
+      listEl.innerHTML = SKILLS.map(s => {
+        const st = progress.skillStats[s.id] || { mastery: 20, solved: 0, clean: 0 };
+        const barColor = st.mastery >= 75 ? 'var(--success)' : (st.mastery >= 45 ? 'var(--primary)' : 'var(--warning)');
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div>
+                <span class="font-semibold text-[var(--foreground)]">${s.name}</span>
+                <span class="text-[var(--muted-foreground)] ml-1.5 hidden sm:inline">${s.desc}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-bold tabular-nums">${st.mastery}%</span>
+                <button type="button" data-drill-skill="${s.id}" class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">練習</button>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${st.mastery}%; background-color:${barColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      listEl.querySelectorAll('[data-drill-skill]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab('practice');
+          startPracticeMode('skill', btn.dataset.drillSkill);
+        });
+      });
+
+      // Blunder profile
+      const totalBlunders = Object.values(progress.blunders).reduce((a, b) => a + b, 0);
+      const bList = document.getElementById('blunder-profile-list');
+      let topKey = null, topCount = 0;
+      bList.innerHTML = Object.entries(BLUNDER_REASONS).map(([key, info]) => {
+        const count = progress.blunders[key] || 0;
+        if (count > topCount) { topCount = count; topKey = key; }
+        const pct = totalBlunders > 0 ? Math.round((count / totalBlunders) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[var(--foreground)]">${info.label}</span>
+              <span class="text-[var(--muted-foreground)] tabular-nums">${count} 次 (${pct}%)</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%; background-color: var(--error); opacity: 0.78;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('blunder-prescription').textContent = topKey
+        ? `針對你最常出現的盲點「${BLUNDER_REASONS[topKey].label}」：${BLUNDER_REASONS[topKey].advice}`
+        : '尚無盲點紀錄。下次在練習題走錯時，花 1 秒點選失誤原因標籤，這裡就會自動生成你的專屬改進處方！';
+
+      // Review Queue list
+      const rqEl = document.getElementById('review-queue-list');
+      if (progress.reviewQueue.length === 0) {
+        rqEl.innerHTML = `<div class="col-span-full text-xs text-[var(--muted-foreground)] py-3">目前沒有待復盤錯題！做得好，保持在練習中用 CCT 檢核。</div>`;
+      } else {
+        rqEl.innerHTML = progress.reviewQueue.map(id => {
+          const p = findPuzzleById(id);
+          if (!p) return '';
+          const sk = SKILLS.find(s => s.id === p.skill);
+          const isRealGame = p.id.startsWith('gm-');
+          return `
+            <button type="button" data-jump-review="${p.id}" class="text-left rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 hover:border-[var(--primary)] transition cursor-pointer space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[var(--primary)]">${isRealGame ? '實戰錯題' : (sk?.name || '微技能')}</span>
+                <span class="text-[var(--muted-foreground)]">#${p.id.toUpperCase()}</span>
+              </div>
+              <div class="text-xs font-medium text-[var(--foreground)] truncate">${p.title}</div>
+            </button>
+          `;
+        }).join('');
+        rqEl.querySelectorAll('[data-jump-review]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchTab('practice');
+            practice.mode = 'review';
+            practice.queue = progress.reviewQueue.map(id => findPuzzleById(id)).filter(Boolean);
+            const idx = practice.queue.findIndex(p => p.id === btn.dataset.jumpReview);
+            practice.queueIndex = idx >= 0 ? idx : 0;
+            loadCurrentPuzzle();
+          });
+        });
+      }
+    }
+
+    // =========================================================================
+    // 11. BUILT-IN AI ENGINE, LIVE SPARRING & POST-GAME REVIEW STUDIO
+    // =========================================================================
+    const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+    const PST = {
+      p: [
+        [ 0,  0,  0,  0,  0,  0,  0,  0],
+        [50, 50, 50, 50, 50, 50, 50, 50],
+        [10, 10, 20, 30, 30, 20, 10, 10],
+        [ 5,  5, 10, 27, 27, 10,  5,  5],
+        [ 0,  0,  0, 24, 24,  0,  0,  0],
+        [ 5, -5,-10,  0,  0,-10, -5,  5],
+        [ 5, 10, 10,-20,-20, 10, 10,  5],
+        [ 0,  0,  0,  0,  0,  0,  0,  0],
+      ],
+      n: [
+        [-50,-40,-30,-30,-30,-30,-40,-50],
+        [-40,-20,  0,  0,  0,  0,-20,-40],
+        [-30,  0, 10, 15, 15, 10,  0,-30],
+        [-30,  5, 15, 20, 20, 15,  5,-30],
+        [-30,  0, 15, 20, 20, 15,  0,-30],
+        [-30,  5, 10, 15, 15, 10,  5,-30],
+        [-40,-20,  0,  5,  5,  0,-20,-40],
+        [-50,-40,-30,-30,-30,-30,-40,-50],
+      ],
+      b: [
+        [-20,-10,-10,-10,-10,-10,-10,-20],
+        [-10,  0,  0,  0,  0,  0,  0,-10],
+        [-10,  0,  5, 10, 10,  5,  0,-10],
+        [-10,  5,  5, 10, 10,  5,  5,-10],
+        [-10,  0, 10, 10, 10, 10,  0,-10],
+        [-10, 10, 10, 10, 10, 10, 10,-10],
+        [-10,  5,  0,  0,  0,  0,  5,-10],
+        [-20,-10,-10,-10,-10,-10,-10,-20],
+      ],
+      r: [
+        [ 0,  0,  0,  0,  0,  0,  0,  0],
+        [ 5, 10, 10, 10, 10, 10, 10,  5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [-5,  0,  0,  0,  0,  0,  0, -5],
+        [ 0,  0,  0,  5,  5,  0,  0,  0],
+      ],
+      q: [
+        [-20,-10,-10, -5, -5,-10,-10,-20],
+        [-10,  0,  0,  0,  0,  0,  0,-10],
+        [-10,  0,  5,  5,  5,  5,  0,-10],
+        [ -5,  0,  5,  5,  5,  5,  0, -5],
+        [  0,  0,  5,  5,  5,  5,  0, -5],
+        [-10,  5,  5,  5,  5,  5,  0,-10],
+        [-10,  0,  5,  0,  0,  0,  0,-10],
+        [-20,-10,-10, -5, -5,-10,-10,-20],
+      ],
+      k: [
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],
+        [-20,-30,-30,-40,-40,-30,-30,-20],
+        [-10,-20,-20,-20,-20,-20,-20,-10],
+        [ 20, 20,  0,  0,  0,  0, 20, 20],
+        [ 20, 30, 10,  0,  0, 10, 30, 20],
+      ],
+    };
+
+    function stateToFEN(st) {
+      let rows = [];
+      for (let r = 0; r < 8; r++) {
+        let rowStr = '', empty = 0;
+        for (let c = 0; c < 8; c++) {
+          const p = st.board[r][c];
+          if (!p) empty++;
+          else {
+            if (empty) { rowStr += empty; empty = 0; }
+            rowStr += p.color === 'w' ? p.type.toUpperCase() : p.type;
+          }
+        }
+        if (empty) rowStr += empty;
+        rows.push(rowStr);
+      }
+      const epStr = st.ep ? rcToAlgebraic(st.ep.r, st.ep.c) : '-';
+      return `${rows.join('/')} ${st.turn} ${st.castling || '-'} ${epStr} 0 1`;
+    }
+
+    function formatMoveSAN(stateBefore, move, stateAfter) {
+      const piece = stateBefore.board[move.from.r][move.from.c];
+      if (!piece) return move.uci;
+      let san = '';
+      if (piece.type === 'k' && Math.abs(move.to.c - move.from.c) === 2) {
+        san = move.to.c === 6 ? 'O-O' : 'O-O-O';
+      } else {
+        const dest = rcToAlgebraic(move.to.r, move.to.c);
+        if (piece.type === 'p') {
+          san = move.capture ? (String.fromCharCode(97 + move.from.c) + 'x' + dest) : dest;
+          if (move.promo) san += '=' + move.promo.toUpperCase();
+        } else {
+          const letter = piece.type.toUpperCase();
+          san = letter + (move.capture ? 'x' : '') + dest;
+        }
+      }
+      if (isInCheck(stateAfter.board, stateAfter.turn)) {
+        san += generateLegalMoves(stateAfter).length === 0 ? '#' : '+';
+      }
+      return san;
+    }
+
+    function evaluateBoard(st) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = st.board[r][c];
+          if (!p) continue;
+          const base = PIECE_VALUES[p.type];
+          const pstRow = p.color === 'w' ? r : 7 - r;
+          const pos = PST[p.type][pstRow][c];
+          if (p.color === 'w') score += base + pos;
+          else score -= base + pos;
+        }
+      }
+      return score;
+    }
+
+    function orderMoves(st, moves) {
+      return moves.sort((a, b) => {
+        const scoreMove = (m) => {
+          let s = 0;
+          const victim = st.board[m.to.r][m.to.c];
+          const attacker = st.board[m.from.r][m.from.c];
+          if (victim && attacker) s += 10 * PIECE_VALUES[victim.type] - PIECE_VALUES[attacker.type];
+          if (m.promo) s += PIECE_VALUES[m.promo];
+          return s;
+        };
+        return scoreMove(b) - scoreMove(a);
+      });
+    }
+
+    function quiesce(st, alpha, beta, maximizing, qDepth) {
+      const standPat = evaluateBoard(st);
+      if (qDepth <= 0) return standPat;
+      if (maximizing) {
+        if (standPat >= beta) return beta;
+        if (standPat > alpha) alpha = standPat;
+        const caps = orderMoves(st, generateLegalMoves(st).filter(m => m.capture || m.promo));
+        for (const m of caps) {
+          const score = quiesce(applyMove(st, m), alpha, beta, false, qDepth - 1);
+          if (score >= beta) return beta;
+          if (score > alpha) alpha = score;
+        }
+        return alpha;
+      } else {
+        if (standPat <= alpha) return alpha;
+        if (standPat < beta) beta = standPat;
+        const caps = orderMoves(st, generateLegalMoves(st).filter(m => m.capture || m.promo));
+        for (const m of caps) {
+          const score = quiesce(applyMove(st, m), alpha, beta, true, qDepth - 1);
+          if (score <= alpha) return alpha;
+          if (score < beta) beta = score;
+        }
+        return beta;
+      }
+    }
+
+    function minimax(st, depth, alpha, beta, maximizing) {
+      const moves = generateLegalMoves(st);
+      if (moves.length === 0) {
+        if (isInCheck(st.board, st.turn)) {
+          return st.turn === 'w' ? (-100000 - depth * 100) : (100000 + depth * 100);
+        }
+        return 0;
+      }
+      if (depth === 0) return quiesce(st, alpha, beta, maximizing, 2);
+      orderMoves(st, moves);
+      if (maximizing) {
+        let best = -Infinity;
+        for (const m of moves) {
+          const val = minimax(applyMove(st, m), depth - 1, alpha, beta, false);
+          if (val > best) best = val;
+          if (val > alpha) alpha = val;
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const m of moves) {
+          const val = minimax(applyMove(st, m), depth - 1, alpha, beta, true);
+          if (val < best) best = val;
+          if (val < beta) beta = val;
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
+    function findBestMove(st, depth = 2) {
+      const moves = generateLegalMoves(st);
+      if (!moves.length) return { move: null, eval: evaluateBoard(st), scored: [] };
+      orderMoves(st, moves);
+      const maximizing = st.turn === 'w';
+      let bestMove = moves[0];
+      let bestVal = maximizing ? -Infinity : Infinity;
+      let alpha = -Infinity, beta = Infinity;
+      const scored = [];
+      for (const m of moves) {
+        const val = minimax(applyMove(st, m), depth - 1, alpha, beta, !maximizing);
+        scored.push({ move: m, val });
+        if (maximizing ? val > bestVal : val < bestVal) {
+          bestVal = val;
+          bestMove = m;
+        }
+        if (maximizing) alpha = Math.max(alpha, val);
+        else beta = Math.min(beta, val);
+      }
+      return { move: bestMove, eval: bestVal, scored };
+    }
+
+    const OPENING_BOOK = {
+      '': ['e2e4', 'd2d4', 'g1f3'],
+      'e2e4': ['e7e5', 'c7c5', 'e7e6'],
+      'd2d4': ['d7d5', 'g8f6'],
+      'e2e4 e7e5': ['g1f3', 'b1c3', 'f1c4'],
+      'e2e4 e7e5 g1f3': ['b8c6', 'g8f6'],
+    };
+
+    function pickAIMove(st, level, historyUcis) {
+      // Friendly opening book on first 3 plies for variety
+      const bookKey = historyUcis.join(' ');
+      if (OPENING_BOOK[bookKey]) {
+        const legals = generateLegalMoves(st);
+        const choices = OPENING_BOOK[bookKey].map(u => legals.find(m => m.uci === u)).filter(Boolean);
+        if (choices.length) return choices[Math.floor(Math.random() * choices.length)];
+      }
+      const depth = level === 3 ? 3 : 2;
+      const res = findBestMove(st, depth);
+      if (!res.move) return null;
+      if (level === 3) return res.move;
+      const isW = st.turn === 'w';
+      const sorted = res.scored.sort((a, b) => isW ? b.val - a.val : a.val - b.val);
+      if (level === 2) {
+        if (Math.random() < 0.72 || sorted.length === 1) return sorted[0].move;
+        const pool = sorted.filter(x => Math.abs(x.val - sorted[0].val) <= 125);
+        return pool[Math.floor(Math.random() * Math.min(pool.length, 3))].move;
+      }
+      // Level 1: beginner-friendly partner
+      if (Math.random() < 0.42 || sorted.length === 1) return sorted[0].move;
+      const pool = sorted.slice(0, Math.min(sorted.length, 5)).filter(x => Math.abs(x.val - sorted[0].val) <= 270);
+      return (pool[Math.floor(Math.random() * pool.length)] || sorted[0]).move;
+    }
+
+    function isInsufficientMaterial(board) {
+      const pieces = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (p && p.type !== 'k') pieces.push(p);
+      }
+      if (pieces.length === 0) return true;
+      if (pieces.length === 1 && (pieces[0].type === 'n' || pieces[0].type === 'b')) return true;
+      return false;
+    }
+
+    function getMaterialDiff(board, perspective) {
+      const vals = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+      let w = 0, b = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (!p) continue;
+        if (p.color === 'w') w += vals[p.type];
+        else b += vals[p.type];
+      }
+      return perspective === 'w' ? (w - b) : (b - w);
+    }
+
+    const SPAR_SCENARIOS = {
+      standard:   () => 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      italian:    () => 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+      endgame_kr: (playerColor) => playerColor === 'w'
+        ? '6k1/5ppp/8/8/8/5Q2/5PPP/3R2K1 w - - 0 1'
+        : '3r2k1/5ppp/5q2/8/8/8/5PPP/6K1 b - - 0 1',
+    };
+
+    const spar = {
+      mode: 'live', // 'live' | 'review'
+      level: 2,
+      playerColor: 'w',
+      scenario: 'standard',
+      initialFEN: '',
+      state: null,
+      history: [], // { stateBefore, move, san, stateAfter }
+      flipped: false,
+      selectedSq: null,
+      arrows: [],
+      aiThinking: false,
+      gameOver: false,
+      resultText: '',
+      pendingGuardMove: null,
+      // Review state
+      analysis: [], // index 0 = start pos, 1..N = after ply i
+      reviewCursor: 0, // 0..history.length
+      retryEntry: null, // when actively retrying a mistake on the board
+    };
+
+    function startNewSparGame() {
+      spar.mode = 'live';
+      spar.level = parseInt(document.getElementById('spar-level').value, 10) || 2;
+      spar.playerColor = document.getElementById('spar-color').value || 'w';
+      spar.scenario = document.getElementById('spar-scenario').value || 'standard';
+      spar.initialFEN = (SPAR_SCENARIOS[spar.scenario] || SPAR_SCENARIOS.standard)(spar.playerColor);
+      spar.state = parseFEN(spar.initialFEN);
+      spar.history = [];
+      spar.flipped = spar.playerColor === 'b';
+      spar.selectedSq = null;
+      spar.arrows = [];
+      spar.aiThinking = false;
+      spar.gameOver = false;
+      spar.resultText = '';
+      spar.pendingGuardMove = null;
+      spar.analysis = [];
+      spar.reviewCursor = 0;
+      spar.retryEntry = null;
+
+      document.getElementById('spar-guard-box').classList.add('hidden');
+      document.getElementById('spar-analyzing-box').classList.add('hidden');
+      document.getElementById('spar-live-hint-box').classList.add('hidden');
+      document.getElementById('spar-live-panel').classList.remove('hidden');
+      document.getElementById('spar-review-panel').classList.add('hidden');
+      document.getElementById('spar-live-controls').classList.remove('hidden');
+      document.getElementById('spar-review-controls').classList.add('hidden');
+      document.getElementById('spar-live-result').textContent = '';
+
+      renderSavedGamesList();
+      renderSparMoveList();
+      renderSparBoard();
+
+      if (spar.state.turn !== spar.playerColor) {
+        triggerSparAIMove();
+      }
+    }
+
+    function getActiveSparState() {
+      if (spar.mode === 'review') {
+        if (spar.retryEntry) return spar.retryEntry.stateBefore;
+        if (spar.reviewCursor === 0) return parseFEN(spar.initialFEN);
+        return spar.history[spar.reviewCursor - 1].stateAfter;
+      }
+      return spar.state;
+    }
+
+    function renderSparBoard() {
+      const boardEl = document.getElementById('spar-board');
+      const st = getActiveSparState();
+      if (!st) return;
+
+      const canInteract = (spar.mode === 'live' && !spar.gameOver && !spar.aiThinking && st.turn === spar.playerColor && !spar.pendingGuardMove)
+        || (spar.mode === 'review' && !!spar.retryEntry);
+
+      const legals = canInteract ? generateLegalMoves(st) : [];
+      const legalFromSel = spar.selectedSq
+        ? legals.filter(m => m.from.r === spar.selectedSq.r && m.from.c === spar.selectedSq.c)
+        : [];
+      const legalTargetSet = new Set(legalFromSel.map(m => `${m.to.r},${m.to.c}`));
+      const kingInCheckSq = isInCheck(st.board, st.turn) ? findKing(st.board, st.turn) : null;
+
+      let lastMove = null;
+      if (spar.mode === 'live' && spar.history.length > 0) {
+        lastMove = spar.history[spar.history.length - 1].move;
+      } else if (spar.mode === 'review' && !spar.retryEntry && spar.reviewCursor > 0) {
+        lastMove = spar.history[spar.reviewCursor - 1].move;
+      }
+
+      // Status & material header
+      const dot = document.getElementById('spar-turn-dot');
+      const txt = document.getElementById('spar-status-text');
+      dot.style.backgroundColor = st.turn === 'w' ? '#ffffff' : '#1f2328';
+      if (spar.mode === 'review') {
+        txt.textContent = spar.retryEntry
+          ? `原局重考中：第 ${Math.ceil(spar.retryEntry.ply / 2)} 回合（請走出更好的步！）`
+          : `復盤檢視：第 ${spar.reviewCursor} / ${spar.history.length} 手`;
+      } else if (spar.gameOver) {
+        txt.textContent = spar.resultText;
+      } else if (spar.aiThinking) {
+        txt.textContent = '陪練 AI 思考中...';
+      } else {
+        txt.textContent = st.turn === spar.playerColor
+          ? `輪到你走子（${spar.playerColor === 'w' ? '白方' : '黑方'}）`
+          : '等待對手...';
+      }
+
+      const diff = getMaterialDiff(st.board, spar.playerColor);
+      const matEl = document.getElementById('spar-material-badge');
+      matEl.textContent = diff === 0 ? '子力 均勢' : (diff > 0 ? `子力領先 +${diff}` : `子力落後 ${diff}`);
+      document.getElementById('spar-ply-count').textContent = `已進行 ${spar.history.length} 手`;
+
+      boardEl.className = `board-${progress.boardTheme} grid grid-cols-8 aspect-square w-full relative`;
+      let html = '';
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = spar.flipped ? 7 - vr : vr;
+          const c = spar.flipped ? 7 - vc : vc;
+          const isLight = (r + c) % 2 === 0;
+          const p = st.board[r][c];
+          const isSel = spar.selectedSq && spar.selectedSq.r === r && spar.selectedSq.c === c;
+          const isLast = lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c));
+          const isCheck = kingInCheckSq && kingInCheckSq.r === r && kingInCheckSq.c === c;
+          const isLegalDest = legalTargetSet.has(`${r},${c}`);
+
+          const classes = [
+            'square-btn relative flex items-center justify-center p-0 border-0 cursor-pointer focus:outline-none',
+            isLight ? 'sq-light' : 'sq-dark',
+            isLast ? 'sq-last' : '',
+            isSel ? 'sq-selected' : '',
+            isCheck ? 'sq-check' : '',
+          ].join(' ');
+
+          const coordCls = isLight ? 'coord-light' : 'coord-dark';
+          const rankLabel = vc === 0 ? `<span class="absolute top-0.5 left-1 text-xs font-bold leading-none pointer-events-none ${coordCls}">${8 - r}</span>` : '';
+          const fileLabel = vr === 7 ? `<span class="absolute bottom-0.5 right-1 text-xs font-bold leading-none pointer-events-none ${coordCls}">${String.fromCharCode(97 + c)}</span>` : '';
+
+          let marker = '';
+          if (isLegalDest) marker = p ? `<span class="legal-capture-ring"></span>` : `<span class="legal-dot"></span>`;
+
+          html += `<button type="button" data-r="${r}" data-c="${c}" class="${classes}" aria-label="${rcToAlgebraic(r, c)}">
+            ${rankLabel}${fileLabel}
+            ${p ? pieceSVG(p.color, p.type) : ''}
+            ${marker}
+          </button>`;
+        }
+      }
+      boardEl.innerHTML = html;
+      renderArrows(document.getElementById('spar-arrows'), spar.arrows, spar.flipped);
+    }
+
+    function renderSparMoveList() {
+      const el = document.getElementById('spar-move-list');
+      if (!spar.history.length) {
+        el.innerHTML = `<div class="text-[var(--muted-foreground)] font-sans py-4 text-center">走下第一步，開始你的實戰對練！</div>`;
+        return;
+      }
+      let rows = [];
+      for (let i = 0; i < spar.history.length; i += 2) {
+        const num = Math.floor(i / 2) + 1;
+        const wSan = spar.history[i]?.san || '';
+        const bSan = spar.history[i + 1]?.san || '';
+        rows.push(`<div class="grid grid-cols-12 gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--card)]">
+          <span class="col-span-2 text-[var(--muted-foreground)]">${num}.</span>
+          <span class="col-span-5 font-semibold">${wSan}</span>
+          <span class="col-span-5 font-semibold">${bSan}</span>
+        </div>`);
+      }
+      el.innerHTML = rows.join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function checkSparGameOver() {
+      const legals = generateLegalMoves(spar.state);
+      if (legals.length === 0) {
+        spar.gameOver = true;
+        if (isInCheck(spar.state.board, spar.state.turn)) {
+          const winner = spar.state.turn === 'w' ? 'b' : 'w';
+          spar.resultText = winner === spar.playerColor ? '將死！你贏了這局！' : '將死！陪練 AI 獲勝';
+          playSound(winner === spar.playerColor ? 'success' : 'error');
+        } else {
+          spar.resultText = '逼和（無子可動，和棋）';
+        }
+      } else if (isInsufficientMaterial(spar.state.board)) {
+        spar.gameOver = true;
+        spar.resultText = '子力不足，和棋';
+      }
+      if (spar.gameOver) {
+        document.getElementById('spar-live-result').textContent = spar.resultText + ' — 點上方「結束並自動復盤」看分析！';
+      }
+      return spar.gameOver;
+    }
+
+    function commitSparMove(move) {
+      const stateBefore = spar.state;
+      const stateAfter = applyMove(stateBefore, move);
+      const san = formatMoveSAN(stateBefore, move, stateAfter);
+      spar.history.push({ stateBefore, move, san, stateAfter });
+      spar.state = stateAfter;
+      spar.selectedSq = null;
+      spar.arrows = [];
+      spar.pendingGuardMove = null;
+      document.getElementById('spar-guard-box').classList.add('hidden');
+      document.getElementById('spar-live-hint-box').classList.add('hidden');
+      playSound(move.capture ? 'capture' : 'move');
+      renderSparMoveList();
+      if (!checkSparGameOver() && spar.state.turn !== spar.playerColor) {
+        renderSparBoard();
+        triggerSparAIMove();
+      } else {
+        renderSparBoard();
+      }
+    }
+
+    function triggerSparAIMove() {
+      spar.aiThinking = true;
+      renderSparBoard();
+      setTimeout(() => {
+        if (spar.mode !== 'live' || spar.gameOver) { spar.aiThinking = false; return; }
+        const ucis = spar.history.map(h => h.move.uci);
+        const aiMove = pickAIMove(spar.state, spar.level, ucis);
+        spar.aiThinking = false;
+        if (aiMove) commitSparMove(aiMove);
+        else { checkSparGameOver(); renderSparBoard(); }
+      }, 260);
+    }
+
+    function handleSparPlayerMove(move) {
+      // Check optional Blunder Guard
+      const guardOn = document.getElementById('spar-blunder-guard').checked;
+      if (guardOn) {
+        const isW = spar.state.turn === 'w';
+        const best = findBestMove(spar.state, 2);
+        const nextSt = applyMove(spar.state, move);
+        const actualVal = minimax(nextSt, 1, -Infinity, Infinity, !isW);
+        const cpLoss = isW ? (best.eval - actualVal) : (actualVal - best.eval);
+        if (cpLoss >= 200) {
+          spar.pendingGuardMove = move;
+          spar.selectedSq = null;
+          const movedPiece = nextSt.board[move.to.r][move.to.c];
+          const atks = getAttackers(nextSt.board, move.to.r, move.to.c, nextSt.turn);
+          const defs = getAttackers(nextSt.board, move.to.r, move.to.c, movedPiece.color);
+          const destSq = rcToAlgebraic(move.to.r, move.to.c);
+          let warnMsg = `這步可能會讓你損失約 ${(Math.min(cpLoss, 900) / 100).toFixed(1)} 分的局勢優勢！再檢查一次 CCT（將軍、吃子、威脅）。`;
+          spar.arrows = [];
+          if (atks.length > 0 && defs.length === 0) {
+            const a = atks[0];
+            const aSq = rcToAlgebraic(a.r, a.c);
+            warnMsg = `把${PIECE_NAMES_ZH[movedPiece.type]}走到 ${destSq} 沒有保護，對手 ${aSq} 的${PIECE_NAMES_ZH[a.piece.type]}會直接白吃掉它（見紅箭頭）！`;
+            spar.arrows = [{ from: aSq, to: destSq, color: 'red' }];
+          }
+          document.getElementById('spar-guard-text').textContent = warnMsg;
+          document.getElementById('spar-guard-box').classList.remove('hidden');
+          playSound('error');
+          renderSparBoard();
+          return;
+        }
+      }
+      commitSparMove(move);
+    }
+
+    function handleSparSquareClick(r, c) {
+      const st = getActiveSparState();
+      if (!st) return;
+
+      // Case A: Review Interactive Mistake Retry
+      if (spar.mode === 'review') {
+        if (!spar.retryEntry) return;
+        const legals = generateLegalMoves(st);
+        if (spar.selectedSq) {
+          if (spar.selectedSq.r === r && spar.selectedSq.c === c) { spar.selectedSq = null; renderSparBoard(); return; }
+          const matched = legals.filter(m => m.from.r === spar.selectedSq.r && m.from.c === spar.selectedSq.c && m.to.r === r && m.to.c === c);
+          if (matched.length) {
+            if (matched.length > 1 && matched[0].promo) {
+              openPromoModal(matched, st.turn, (chosen) => evaluateRetryMove(chosen));
+            } else {
+              evaluateRetryMove(matched[0]);
+            }
+            return;
+          }
+        }
+        const clicked = st.board[r][c];
+        spar.selectedSq = (clicked && clicked.color === st.turn) ? { r, c } : null;
+        renderSparBoard();
+        return;
+      }
+
+      // Case B: Live Sparring
+      if (spar.gameOver || spar.aiThinking || st.turn !== spar.playerColor || spar.pendingGuardMove) return;
+      const legals = generateLegalMoves(st);
+      if (spar.selectedSq) {
+        if (spar.selectedSq.r === r && spar.selectedSq.c === c) { spar.selectedSq = null; renderSparBoard(); return; }
+        const matched = legals.filter(m => m.from.r === spar.selectedSq.r && m.from.c === spar.selectedSq.c && m.to.r === r && m.to.c === c);
+        if (matched.length) {
+          if (matched.length > 1 && matched[0].promo) {
+            openPromoModal(matched, st.turn, (chosen) => handleSparPlayerMove(chosen));
+          } else {
+            handleSparPlayerMove(matched[0]);
+          }
+          return;
+        }
+      }
+      const clicked = st.board[r][c];
+      spar.selectedSq = (clicked && clicked.color === st.turn) ? { r, c } : null;
+      renderSparBoard();
+    }
+
+    // ---- POST-GAME REVIEW ENGINE ----
+    function classifyAndDiagnosePly(entry, bestRes, actualVal, cpLoss) {
+      const { stateBefore, move, stateAfter, san } = entry;
+      const bestSan = bestRes.move ? formatMoveSAN(stateBefore, bestRes.move, applyMove(stateBefore, bestRes.move)) : '';
+      let tag = 'good';
+      if (cpLoss >= 211) tag = 'blunder';
+      else if (cpLoss >= 121) tag = 'mistake';
+      else if (cpLoss >= 55) tag = 'inaccuracy';
+
+      // Build plain-Chinese diagnostic text
+      const mover = stateBefore.turn;
+      const movedPiece = stateAfter.board[move.to.r][move.to.c];
+      const opp = stateAfter.turn;
+      const atks = getAttackers(stateAfter.board, move.to.r, move.to.c, opp);
+      const defs = movedPiece ? getAttackers(stateAfter.board, move.to.r, move.to.c, mover) : [];
+      const destSq = rcToAlgebraic(move.to.r, move.to.c);
+
+      let diag = '';
+      if (tag === 'good') {
+        diag = `穩健的一步 ${san}！這手沒有漏子，局勢維持得很好。`;
+      } else if (tag === 'inaccuracy') {
+        diag = `${san} 略微偏軟（損失約 ${(cpLoss / 100).toFixed(1)} 分）。教練更推薦 ${bestSan}，能更主動控制局勢。`;
+      } else {
+        if (bestRes.eval * (mover === 'w' ? 1 : -1) > 50000 && actualVal * (mover === 'w' ? 1 : -1) < 50000) {
+          diag = `錯過殺王機會！你走了 ${san}，但其實可以直接走 ${bestSan} 達成強制殺王！`;
+        } else if (movedPiece && atks.length > 0 && defs.length === 0) {
+          const a = atks[0];
+          diag = `送子失誤！你把${PIECE_NAMES_ZH[movedPiece.type]}走到無保護的 ${destSq}，對手 ${rcToAlgebraic(a.r, a.c)} 的${PIECE_NAMES_ZH[a.piece.type]}可以直接吃掉！改走 ${bestSan} 會安全得多。`;
+        } else if (bestRes.move && bestRes.move.capture) {
+          diag = `你走了 ${san}，卻錯過了有利的吃子／反擊機會 ${bestSan}（差距約 ${(Math.min(cpLoss, 900) / 100).toFixed(1)} 分）。出手前先跑一次 CCT 檢查！`;
+        } else {
+          diag = `${san} 讓局勢大幅下滑（損失約 ${(Math.min(cpLoss, 900) / 100).toFixed(1)} 分），可能忽略了對手的反擊威脅。教練推薦改走 ${bestSan}！`;
+        }
+      }
+      return { tag, diag, bestSan };
+    }
+
+    function startPostGameReview(saveRecord = true) {
+      if (spar.history.length === 0) {
+        const hintBox = document.getElementById('spar-live-hint-box');
+        hintBox.classList.remove('hidden');
+        hintBox.textContent = '請先至少下 1～2 步棋，系統才能幫你進行逐手復盤喔！';
+        return;
+      }
+      spar.aiThinking = false;
+      spar.pendingGuardMove = null;
+      document.getElementById('spar-guard-box').classList.add('hidden');
+      document.getElementById('spar-live-panel').classList.add('hidden');
+      document.getElementById('spar-review-panel').classList.add('hidden');
+      document.getElementById('spar-analyzing-box').classList.remove('hidden');
+
+      const total = spar.history.length;
+      const results = [];
+      let idx = 0;
+
+      function processChunk() {
+        const chunkEnd = Math.min(idx + 2, total);
+        for (; idx < chunkEnd; idx++) {
+          const h = spar.history[idx];
+          const isW = h.stateBefore.turn === 'w';
+          const bestRes = findBestMove(h.stateBefore, 2);
+          const actualVal = minimax(h.stateAfter, 1, -Infinity, Infinity, !isW);
+          const rawLoss = isW ? (bestRes.eval - actualVal) : (actualVal - bestRes.eval);
+          const cpLoss = Math.max(0, rawLoss);
+          const info = classifyAndDiagnosePly(h, bestRes, actualVal, cpLoss);
+          results.push({
+            ply: idx + 1,
+            mover: h.stateBefore.turn,
+            san: h.san,
+            move: h.move,
+            stateBefore: h.stateBefore,
+            stateAfter: h.stateAfter,
+            evalWhite: actualVal,
+            bestEval: bestRes.eval,
+            bestMove: bestRes.move,
+            bestMoveUci: bestRes.move ? bestRes.move.uci : '',
+            bestSan: info.bestSan,
+            cpLoss,
+            tag: info.tag,
+            diag: info.diag,
+            fixed: false,
+          });
+        }
+        const pct = Math.round((idx / total) * 100);
+        document.getElementById('spar-analyzing-pct').textContent = `${pct}%`;
+        document.getElementById('spar-analyzing-bar').style.width = `${pct}%`;
+
+        if (idx < total) {
+          setTimeout(processChunk, 12);
+        } else {
+          finishPostGameAnalysis(results, saveRecord);
+        }
+      }
+      setTimeout(processChunk, 20);
+    }
+
+    function finishPostGameAnalysis(results, saveRecord) {
+      spar.analysis = results;
+      spar.mode = 'review';
+      spar.retryEntry = null;
+      spar.selectedSq = null;
+
+      document.getElementById('spar-analyzing-box').classList.add('hidden');
+      document.getElementById('spar-live-controls').classList.add('hidden');
+      document.getElementById('spar-review-controls').classList.remove('hidden');
+      document.getElementById('spar-review-panel').classList.remove('hidden');
+
+      // Player-only stats
+      const playerPlies = results.filter(r => r.mover === spar.playerColor);
+      const goodCnt = playerPlies.filter(r => r.tag === 'good').length;
+      const misCnt = playerPlies.filter(r => r.tag === 'mistake').length;
+      const bluCnt = playerPlies.filter(r => r.tag === 'blunder').length;
+      const acc = playerPlies.length
+        ? Math.round(playerPlies.reduce((sum, r) => sum + Math.max(0, 100 - Math.min(r.cpLoss, 400) * 0.25), 0) / playerPlies.length)
+        : 100;
+
+      document.getElementById('rev-stat-acc').textContent = `${acc}%`;
+      document.getElementById('rev-stat-good').textContent = goodCnt;
+      document.getElementById('rev-stat-mistake').textContent = misCnt;
+      document.getElementById('rev-stat-blunder').textContent = bluCnt;
+      const lvlNames = { 1: '入門陪練 (~600)', 2: '進階初學 (~900)', 3: '挑戰教練 (~1200)' };
+      document.getElementById('rev-game-subtitle').textContent =
+        `執${spar.playerColor === 'w' ? '白' : '黑'}對戰 ${lvlNames[spar.level] || ''} · 共 ${results.length} 手`;
+
+      const firstProblem = playerPlies.find(r => r.tag === 'blunder' || r.tag === 'mistake');
+      document.getElementById('rev-overall-note').textContent = bluCnt > 0
+        ? `本局共有 ${bluCnt} 次嚴重漏著（??）與 ${misCnt} 次失誤（?）。刻意練習關鍵：點「跳到下一個失誤 ⚡」，用「原局重下這一步」親手修正它！`
+        : (misCnt > 0
+          ? `沒有出現重大送子漏著！有 ${misCnt} 手可更精準的小失誤，點下方標記清單看看教練推薦。`
+          : `超穩健的一局！沒有出現失誤或漏著，可以嘗試調高對手難度走出舒適圈！`);
+
+      if (saveRecord) {
+        const gameSummary = {
+          id: 'g-' + Date.now().toString(36),
+          date: new Date().toISOString().slice(0, 10),
+          playerColor: spar.playerColor,
+          level: spar.level,
+          scenario: spar.scenario,
+          initialFEN: spar.initialFEN,
+          ucis: spar.history.map(h => h.move.uci),
+          acc,
+          blunders: bluCnt,
+          mistakes: misCnt,
+        };
+        progress.savedGames = [gameSummary, ...(progress.savedGames || [])].slice(0, 5);
+        saveProgress();
+        renderSavedGamesList();
+      }
+
+      // Jump straight to first player mistake/blunder if one exists, else final ply
+      spar.reviewCursor = firstProblem ? firstProblem.ply : results.length;
+      renderReviewMoveList();
+      renderReviewStep();
+    }
+
+    function renderReviewChart() {
+      const wrap = document.getElementById('rev-chart-wrap');
+      const W = 360, H = 76, padX = 10, padY = 10;
+      const pts = [{ ply: 0, val: 0, tag: 'start', isPlayer: false }];
+      for (const r of spar.analysis) {
+        const playerPerspective = spar.playerColor === 'w' ? r.evalWhite : -r.evalWhite;
+        const clamped = Math.max(-700, Math.min(700, playerPerspective));
+        pts.push({ ply: r.ply, val: clamped, tag: r.tag, isPlayer: r.mover === spar.playerColor });
+      }
+      const maxX = Math.max(1, pts.length - 1);
+      const mapX = (i) => padX + (i / maxX) * (W - padX * 2);
+      const mapY = (v) => (H / 2) - (v / 700) * ((H / 2) - padY);
+
+      const poly = pts.map((p, i) => `${mapX(i).toFixed(1)},${mapY(p.val).toFixed(1)}`).join(' ');
+      const midY = (H / 2).toFixed(1);
+
+      const dots = pts.map((p, i) => {
+        const cx = mapX(i).toFixed(1), cy = mapY(p.val).toFixed(1);
+        const isCurrent = p.ply === spar.reviewCursor;
+        if (!isCurrent && !(p.isPlayer && (p.tag === 'blunder' || p.tag === 'mistake'))) return '';
+        let fill = 'var(--primary)';
+        if (p.isPlayer && p.tag === 'blunder') fill = 'var(--error)';
+        else if (p.isPlayer && p.tag === 'mistake') fill = 'var(--warning)';
+        const r = isCurrent ? 5.5 : 4;
+        const stroke = isCurrent ? 'var(--foreground)' : 'none';
+        return `<circle data-chart-ply="${p.ply}" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2" class="cursor-pointer" />`;
+      }).join('');
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-[76px] block">
+          <line x1="${padX}" y1="${midY}" x2="${W - padX}" y2="${midY}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" />
+          <polyline fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" points="${poly}" />
+          ${dots}
+        </svg>
+      `;
+      wrap.querySelectorAll('[data-chart-ply]').forEach(c => {
+        c.addEventListener('click', () => {
+          spar.retryEntry = null;
+          spar.reviewCursor = parseInt(c.dataset.chartPly, 10);
+          renderReviewStep();
+        });
+      });
+    }
+
+    function renderReviewMoveList() {
+      const listEl = document.getElementById('rev-move-list');
+      listEl.innerHTML = spar.analysis.map(r => {
+        const isPlayer = r.mover === spar.playerColor;
+        const isCur = r.ply === spar.reviewCursor;
+        let mark = '', markColor = '';
+        if (isPlayer) {
+          if (r.tag === 'blunder') { mark = ' ??'; markColor = 'color: var(--error);'; }
+          else if (r.tag === 'mistake') { mark = ' ?'; markColor = 'color: var(--warning);'; }
+          else if (r.tag === 'inaccuracy') { mark = ' ?!'; markColor = 'color: var(--muted-foreground);'; }
+        }
+        const moveNum = r.mover === 'w' ? `${Math.ceil(r.ply / 2)}. ` : '';
+        return `<button type="button" data-rev-ply="${r.ply}" class="px-2 py-1 rounded-md font-mono transition cursor-pointer ${
+          isCur
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-bold'
+            : 'bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'
+        }">${moveNum}${r.san}<span style="${isCur ? '' : markColor}">${mark}</span>${r.fixed ? ' ✓' : ''}</button>`;
+      }).join('');
+      listEl.querySelectorAll('[data-rev-ply]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          spar.retryEntry = null;
+          spar.reviewCursor = parseInt(btn.dataset.revPly, 10);
+          renderReviewStep();
+        });
+      });
+    }
+
+    function renderReviewStep() {
+      const badge = document.getElementById('rev-move-badge');
+      const heading = document.getElementById('rev-move-heading');
+      const lossEl = document.getElementById('rev-move-loss');
+      const diagEl = document.getElementById('rev-move-diag');
+      const actRow = document.getElementById('rev-mistake-actions');
+      const retryBox = document.getElementById('rev-retry-box');
+      const savedToast = document.getElementById('rev-saved-toast');
+      const evalPill = document.getElementById('rev-eval-pill');
+
+      savedToast.classList.add('hidden');
+      retryBox.classList.toggle('hidden', !spar.retryEntry);
+
+      if (spar.reviewCursor === 0) {
+        badge.textContent = '開局';
+        badge.style.backgroundColor = 'var(--secondary)';
+        badge.style.color = 'var(--secondary-foreground)';
+        heading.textContent = '起始局面';
+        lossEl.textContent = '';
+        diagEl.textContent = '點擊「下步 ▶」或「跳到下一個失誤 ⚡」開始逐手復盤。';
+        evalPill.textContent = '0.0';
+        actRow.classList.add('hidden');
+        spar.arrows = [];
+      } else {
+        const entry = spar.analysis[spar.reviewCursor - 1];
+        const isPlayer = entry.mover === spar.playerColor;
+        const playerEval = (spar.playerColor === 'w' ? entry.evalWhite : -entry.evalWhite);
+        evalPill.textContent = Math.abs(playerEval) > 50000
+          ? (playerEval > 0 ? '+殺王' : '-被殺')
+          : `${playerEval >= 0 ? '+' : ''}${(playerEval / 100).toFixed(1)}`;
+
+        const tagMap = {
+          good:       { label: '好棋',       bg: 'var(--success)', fg: '#ffffff' },
+          inaccuracy: { label: '可更好 ?!',  bg: 'var(--secondary)', fg: 'var(--secondary-foreground)' },
+          mistake:    { label: '失誤 ?',     bg: 'var(--warning)', fg: '#ffffff' },
+          blunder:    { label: '嚴重漏著 ??', bg: 'var(--error)',   fg: '#ffffff' },
+        };
+        const tInfo = isPlayer ? tagMap[entry.tag] : { label: '對手著法', bg: 'var(--secondary)', fg: 'var(--secondary-foreground)' };
+        badge.textContent = entry.fixed ? '已修正 ✓' : tInfo.label;
+        badge.style.backgroundColor = entry.fixed ? 'var(--success)' : tInfo.bg;
+        badge.style.color = entry.fixed ? '#ffffff' : tInfo.fg;
+
+        const roundNum = Math.ceil(entry.ply / 2);
+        heading.textContent = `第 ${roundNum} 回合（${entry.mover === 'w' ? '白' : '黑'}）：${entry.san}`;
+        lossEl.textContent = (isPlayer && entry.cpLoss >= 55) ? `-${(Math.min(entry.cpLoss, 990) / 100).toFixed(1)} 分` : '';
+        diagEl.textContent = isPlayer
+          ? entry.diag
+          : `對手走了 ${entry.san}。${entry.cpLoss >= 180 ? `其實對手這步也有破綻（教練原本建議對手走 ${entry.bestSan}）！` : ''}`;
+
+        const showMistakeActions = isPlayer && (entry.tag === 'blunder' || entry.tag === 'mistake' || entry.tag === 'inaccuracy') && !spar.retryEntry;
+        actRow.classList.toggle('hidden', !showMistakeActions);
+
+        // Arrows: hide green coach arrow during active retry so player thinks for themselves!
+        if (spar.retryEntry) {
+          spar.arrows = [];
+        } else if (isPlayer && entry.tag !== 'good' && entry.bestMove) {
+          spar.arrows = [
+            { from: rcToAlgebraic(entry.move.from.r, entry.move.from.c), to: rcToAlgebraic(entry.move.to.r, entry.move.to.c), color: 'red' },
+            { from: rcToAlgebraic(entry.bestMove.from.r, entry.bestMove.from.c), to: rcToAlgebraic(entry.bestMove.to.r, entry.bestMove.to.c), color: 'green' },
+          ];
+        } else {
+          spar.arrows = [];
+        }
+      }
+
+      renderReviewChart();
+      renderReviewMoveList();
+      renderSparBoard();
+    }
+
+    function evaluateRetryMove(move) {
+      const entry = spar.retryEntry;
+      if (!entry) return;
+      const isW = entry.stateBefore.turn === 'w';
+      const nextSt = applyMove(entry.stateBefore, move);
+      const san = formatMoveSAN(entry.stateBefore, move, nextSt);
+      const val = minimax(nextSt, 1, -Infinity, Infinity, !isW);
+      const cpLoss = Math.max(0, isW ? (entry.bestEval - val) : (val - entry.bestEval));
+      const fb = document.getElementById('rev-retry-feedback');
+
+      if (move.uci === entry.bestMoveUci || cpLoss <= 65) {
+        entry.fixed = true;
+        spar.retryEntry = null;
+        spar.selectedSq = null;
+        playSound('success');
+        progress.skillStats.cct.mastery = Math.min(100, progress.skillStats.cct.mastery + 4);
+        saveProgress();
+        renderReviewStep();
+        document.getElementById('rev-move-diag').textContent =
+          `修正成功！你改走了 ${san}，完美避開了原本的失誤 ${entry.san}！（教練參考步：${entry.bestSan}）`;
+        spar.arrows = [{ from: rcToAlgebraic(move.from.r, move.from.c), to: rcToAlgebraic(move.to.r, move.to.c), color: 'green' }];
+        renderSparBoard();
+      } else {
+        spar.selectedSq = null;
+        playSound('error');
+        fb.textContent = `改走 ${san} 還是會損失約 ${(Math.min(cpLoss, 900) / 100).toFixed(1)} 分（這步不夠安全或錯過反擊）。再試一次！`;
+        renderSparBoard();
+      }
+    }
+
+    function saveReviewMistakeToQueue() {
+      const entry = spar.analysis[spar.reviewCursor - 1];
+      if (!entry || !entry.bestMove) return;
+      const id = 'gm-' + Date.now().toString(36).slice(-5);
+      const fromSq = rcToAlgebraic(entry.bestMove.from.r, entry.bestMove.from.c);
+      const toSq = rcToAlgebraic(entry.bestMove.to.r, entry.bestMove.to.c);
+      const roundNum = Math.ceil(entry.ply / 2);
+      const customPuzzle = {
+        id,
+        skill: entry.cpLoss >= 211 ? 'vision' : 'cct',
+        diff: 2,
+        title: `實戰錯題：第 ${roundNum} 回合（避開 ${entry.san}）`,
+        fen: stateToFEN(entry.stateBefore),
+        solution: [entry.bestMoveUci],
+        acceptNearBest: true,
+        bestEval: entry.bestEval,
+        prompt: `這是你實戰對練中的真實局面！當時你走了 ${entry.san} 導致局勢受損。請照 CCT 重新找出比 ${entry.san} 更穩健的好步！`,
+        hint1: `不要重蹈原本 ${entry.san} 的覆轍，先檢查哪些棋子未受保護，並觀察 ${fromSq} 格上的棋子能做什麼！`,
+        explanation: `正確修正！教練推薦 ${entry.bestSan}。原本實戰的 ${entry.san}：${entry.diag}`,
+        mentalModel: '把實戰中親手犯過的漏著重新做對一次，是刻意練習中最高效的進步捷徑。',
+        arrows: [{ from: fromSq, to: toSq, color: 'green' }],
+      };
+      progress.customPuzzles = [customPuzzle, ...(progress.customPuzzles || [])].slice(0, 20);
+      if (!progress.reviewQueue.includes(id)) progress.reviewQueue.unshift(id);
+      saveProgress();
+      updateHeaderBadges();
+      renderModeChrome();
+      document.getElementById('rev-saved-toast').classList.remove('hidden');
+      playSound('success');
+    }
+
+    function renderSavedGamesList() {
+      const el = document.getElementById('spar-saved-games-list');
+      const list = progress.savedGames || [];
+      if (!list.length) {
+        el.innerHTML = `<div class="text-[var(--muted-foreground)]">尚無復盤紀錄。下完幾步點「結束並自動復盤」就會自動保存！</div>`;
+        return;
+      }
+      el.innerHTML = list.map((g, idx) => `
+        <button type="button" data-open-game="${idx}" class="w-full text-left flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+          <div class="min-w-0">
+            <div class="font-semibold text-[var(--foreground)] truncate">${g.date} · 執${g.playerColor === 'w' ? '白' : '黑'} (${g.ucis.length} 手)</div>
+            <div class="text-[var(--muted-foreground)]">準確率 ${g.acc}% · 漏著 ${g.blunders} · 失誤 ${g.mistakes}</div>
+          </div>
+          <span class="text-[var(--primary)] font-semibold shrink-0">復盤 →</span>
+        </button>
+      `).join('');
+      el.querySelectorAll('[data-open-game]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = progress.savedGames[parseInt(btn.dataset.openGame, 10)];
+          if (!g) return;
+          spar.level = g.level;
+          spar.playerColor = g.playerColor;
+          spar.scenario = g.scenario;
+          spar.initialFEN = g.initialFEN;
+          spar.flipped = g.playerColor === 'b';
+          spar.history = [];
+          let st = parseFEN(g.initialFEN);
+          for (const uci of g.ucis) {
+            const m = generateLegalMoves(st).find(x => x.uci === uci);
+            if (!m) break;
+            const nextSt = applyMove(st, m);
+            spar.history.push({ stateBefore: st, move: m, san: formatMoveSAN(st, m, nextSt), stateAfter: nextSt });
+            st = nextSt;
+          }
+          spar.state = st;
+          startPostGameReview(false);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 12. NAVIGATION, HEADER & EVENT WIRING
+    // =========================================================================
+    function updateHeaderBadges() {
+      document.getElementById('header-daily-badge').textContent = `今日 ${Math.min(progress.dailyCompleted, 5)}/5`;
+      document.getElementById('header-review-badge').textContent = `待復盤 ${progress.reviewQueue.length}`;
+      const themeNames = { wood: '木質棋盤', green: '錦標賽綠', slate: '灰藍棋盤' };
+      document.getElementById('btn-board-theme').textContent = themeNames[progress.boardTheme] || '木質棋盤';
+      document.getElementById('btn-sound-toggle').textContent = progress.soundEnabled ? '音效：開' : '音效：關';
+    }
+
+    function switchTab(tab) {
+      practice.activeTab = tab;
+      ['practice', 'spar', 'radar', 'mastery'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      });
+      if (tab === 'spar' && !spar.state) startNewSparGame();
+      if (tab === 'radar' && !radar.state) loadRadarRound();
+      if (tab === 'mastery') renderMasteryView();
+    }
+
+    // Wire tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Wire board theme & sound toggles
+    document.getElementById('btn-board-theme').addEventListener('click', () => {
+      const order = ['wood', 'green', 'slate'];
+      progress.boardTheme = order[(order.indexOf(progress.boardTheme) + 1) % order.length];
+      saveProgress();
+      updateHeaderBadges();
+      renderPracticeBoard();
+      if (spar.state) renderSparBoard();
+      if (radar.state) renderRadarBoard();
+    });
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+      progress.soundEnabled = !progress.soundEnabled;
+      saveProgress();
+      updateHeaderBadges();
+    });
+
+    // Wire mode switches
+    document.getElementById('mode-daily').addEventListener('click', () => startPracticeMode('daily'));
+    document.getElementById('mode-review').addEventListener('click', () => startPracticeMode('review'));
+    document.getElementById('mode-skill').addEventListener('click', () => startPracticeMode('skill', practice.selectedSkill));
+
+    // Wire practice board clicks (event delegation)
+    document.getElementById('practice-board').addEventListener('click', (e) => {
+      const btn = e.target.closest('.square-btn');
+      if (!btn) return;
+      handlePracticeSquareClick(parseInt(btn.dataset.r, 10), parseInt(btn.dataset.c, 10));
+    });
+
+    // Wire flip, reset, skip, next
+    document.getElementById('btn-flip-board').addEventListener('click', () => {
+      practice.flipped = !practice.flipped;
+      renderPracticeBoard();
+    });
+    document.getElementById('btn-reset-puzzle').addEventListener('click', () => loadCurrentPuzzle());
+    document.getElementById('btn-skip-puzzle').addEventListener('click', () => {
+      practice.queueIndex = (practice.queueIndex + 1) % practice.queue.length;
+      loadCurrentPuzzle();
+    });
+    document.getElementById('btn-next-puzzle').addEventListener('click', () => {
+      if (practice.queueIndex < practice.queue.length - 1) {
+        practice.queueIndex++;
+        loadCurrentPuzzle();
+      } else if (practice.mode === 'daily') {
+        document.getElementById('session-summary-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        practice.queueIndex = 0;
+        loadCurrentPuzzle();
+      }
+    });
+    document.getElementById('btn-start-new-daily').addEventListener('click', () => startPracticeMode('daily'));
+    document.getElementById('btn-go-review-from-sum').addEventListener('click', () => startPracticeMode('review'));
+
+    // Wire CCT checkboxes
+    document.querySelectorAll('.cct-check').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const checked = document.querySelectorAll('.cct-check:checked').length;
+        document.getElementById('cct-count').textContent = `${checked}/3`;
+      });
+    });
+
+    // Wire 3-stage Scaffolded Hints
+    document.getElementById('btn-hint-1').addEventListener('click', () => {
+      if (practice.solved) return;
+      practice.hintLevel = Math.max(practice.hintLevel, 1);
+      practice.usedHintThisPuzzle = true;
+      const box = document.getElementById('hint-box');
+      box.classList.remove('hidden');
+      box.textContent = `提示 1（思考方向）：${practice.puzzle.hint1}`;
+    });
+    document.getElementById('btn-hint-2').addEventListener('click', () => {
+      if (practice.solved) return;
+      practice.hintLevel = Math.max(practice.hintLevel, 2);
+      practice.usedHintThisPuzzle = true;
+      const expected = practice.puzzle.solution[practice.stepIndex];
+      const fromSq = expected.slice(0, 2);
+      const rc = algebraicToRC(fromSq);
+      const piece = practice.state.board[rc.r][rc.c];
+      const box = document.getElementById('hint-box');
+      box.classList.remove('hidden');
+      box.textContent = `提示 2（關鍵棋子）：觀察綠框閃爍的 ${fromSq} ${piece ? PIECE_NAMES_ZH[piece.type] : '棋子'}，想想它該走到哪一格！`;
+      renderPracticeBoard();
+    });
+    document.getElementById('btn-hint-3').addEventListener('click', () => {
+      if (practice.solved) return;
+      practice.hintLevel = 3;
+      practice.usedHintThisPuzzle = true;
+      const expected = practice.puzzle.solution[practice.stepIndex];
+      const fromSq = expected.slice(0, 2), toSq = expected.slice(2, 4);
+      practice.arrows = [{ from: fromSq, to: toSq, color: 'green' }];
+      const box = document.getElementById('hint-box');
+      box.classList.remove('hidden');
+      box.textContent = `解答箭頭：把 ${fromSq} 移到 ${toSq}（親手走一遍加深肌肉記憶，這題會自動加入錯題重練供日後複習）。`;
+      renderPracticeBoard();
+    });
+
+    // Wire Blunder Reason Tagging
+    document.getElementById('blunder-tag-buttons').addEventListener('click', (e) => {
+      const btn = e.target.closest('.blunder-btn');
+      if (!btn) return;
+      const reason = btn.dataset.reason;
+      progress.blunders[reason] = (progress.blunders[reason] || 0) + 1;
+      saveProgress();
+      document.getElementById('blunder-tag-saved').classList.remove('hidden');
+    });
+
+    // Wire Sparring & Post-Game Review controls
+    document.getElementById('btn-spar-new').addEventListener('click', () => startNewSparGame());
+    document.getElementById('spar-color').addEventListener('change', () => startNewSparGame());
+    document.getElementById('spar-scenario').addEventListener('change', () => startNewSparGame());
+    document.getElementById('spar-level').addEventListener('change', () => {
+      spar.level = parseInt(document.getElementById('spar-level').value, 10) || 2;
+    });
+    document.getElementById('btn-spar-review').addEventListener('click', () => startPostGameReview(true));
+    document.getElementById('btn-spar-flip').addEventListener('click', () => {
+      spar.flipped = !spar.flipped;
+      renderSparBoard();
+    });
+    document.getElementById('spar-board').addEventListener('click', (e) => {
+      const btn = e.target.closest('.square-btn');
+      if (!btn) return;
+      handleSparSquareClick(parseInt(btn.dataset.r, 10), parseInt(btn.dataset.c, 10));
+    });
+    document.getElementById('btn-spar-undo').addEventListener('click', () => {
+      if (spar.mode !== 'live' || spar.aiThinking || !spar.history.length) return;
+      spar.gameOver = false;
+      spar.resultText = '';
+      spar.pendingGuardMove = null;
+      document.getElementById('spar-guard-box').classList.add('hidden');
+      document.getElementById('spar-live-result').textContent = '';
+      // Pop back to player's turn
+      const popOnce = () => {
+        const last = spar.history.pop();
+        if (last) spar.state = last.stateBefore;
+      };
+      popOnce();
+      if (spar.history.length && spar.state.turn !== spar.playerColor) popOnce();
+      spar.selectedSq = null;
+      spar.arrows = [];
+      renderSparMoveList();
+      renderSparBoard();
+    });
+    document.getElementById('btn-spar-hint').addEventListener('click', () => {
+      if (spar.mode !== 'live' || spar.gameOver || spar.aiThinking || spar.state.turn !== spar.playerColor) return;
+      const best = findBestMove(spar.state, 2);
+      if (!best.move) return;
+      const fromSq = rcToAlgebraic(best.move.from.r, best.move.from.c);
+      const toSq = rcToAlgebraic(best.move.to.r, best.move.to.c);
+      const san = formatMoveSAN(spar.state, best.move, applyMove(spar.state, best.move));
+      spar.arrows = [{ from: fromSq, to: toSq, color: 'green' }];
+      const box = document.getElementById('spar-live-hint-box');
+      box.classList.remove('hidden');
+      box.textContent = `教練提示：建議走 ${san}（${fromSq} → ${toSq}，已標記綠箭頭）。`;
+      renderSparBoard();
+    });
+    document.getElementById('btn-guard-cancel').addEventListener('click', () => {
+      spar.pendingGuardMove = null;
+      spar.arrows = [];
+      document.getElementById('spar-guard-box').classList.add('hidden');
+      renderSparBoard();
+    });
+    document.getElementById('btn-guard-proceed').addEventListener('click', () => {
+      const m = spar.pendingGuardMove;
+      if (m) commitSparMove(m);
+    });
+
+    // Review playback & retry controls
+    document.getElementById('btn-rev-back-spar').addEventListener('click', () => startNewSparGame());
+    document.getElementById('btn-rev-first').addEventListener('click', () => {
+      spar.retryEntry = null; spar.reviewCursor = 0; renderReviewStep();
+    });
+    document.getElementById('btn-rev-prev').addEventListener('click', () => {
+      spar.retryEntry = null; spar.reviewCursor = Math.max(0, spar.reviewCursor - 1); renderReviewStep();
+    });
+    document.getElementById('btn-rev-next').addEventListener('click', () => {
+      spar.retryEntry = null; spar.reviewCursor = Math.min(spar.analysis.length, spar.reviewCursor + 1); renderReviewStep();
+    });
+    document.getElementById('btn-rev-last').addEventListener('click', () => {
+      spar.retryEntry = null; spar.reviewCursor = spar.analysis.length; renderReviewStep();
+    });
+    document.getElementById('btn-rev-next-mistake').addEventListener('click', () => {
+      spar.retryEntry = null;
+      const problems = spar.analysis.filter(r => r.mover === spar.playerColor && (r.tag === 'blunder' || r.tag === 'mistake'));
+      if (!problems.length) return;
+      const next = problems.find(r => r.ply > spar.reviewCursor) || problems[0];
+      spar.reviewCursor = next.ply;
+      renderReviewStep();
+    });
+    document.getElementById('btn-rev-retry').addEventListener('click', () => {
+      const entry = spar.analysis[spar.reviewCursor - 1];
+      if (!entry) return;
+      spar.retryEntry = entry;
+      spar.selectedSq = null;
+      document.getElementById('rev-retry-feedback').textContent =
+        '系統已退回你犯錯前的局面並隱藏提示箭頭。試著在左側棋盤走出不會虧子的好步！';
+      renderReviewStep();
+    });
+    document.getElementById('btn-rev-retry-cancel').addEventListener('click', () => {
+      spar.retryEntry = null;
+      spar.selectedSq = null;
+      renderReviewStep();
+    });
+    document.getElementById('btn-rev-save-queue').addEventListener('click', () => saveReviewMistakeToQueue());
+
+    // Wire Radar view controls
+    document.getElementById('radar-mode-safe').addEventListener('click', () => {
+      radar.mode = 'safe'; radar.roundIdx = 0; loadRadarRound();
+    });
+    document.getElementById('radar-mode-hanging').addEventListener('click', () => {
+      radar.mode = 'hanging'; radar.roundIdx = 0; loadRadarRound();
+    });
+    document.getElementById('radar-board').addEventListener('click', (e) => {
+      const btn = e.target.closest('.square-btn');
+      if (!btn) return;
+      handleRadarClick(parseInt(btn.dataset.r, 10), parseInt(btn.dataset.c, 10));
+    });
+    document.getElementById('btn-radar-next').addEventListener('click', () => {
+      radar.roundIdx++;
+      loadRadarRound();
+    });
+    document.getElementById('btn-radar-reveal').addEventListener('click', () => revealRadarRays());
+
+    // Wire Mastery view buttons
+    document.getElementById('btn-drill-weakest').addEventListener('click', () => {
+      switchTab('practice');
+      startPracticeMode('skill', getWeakestSkillId());
+    });
+    document.getElementById('btn-start-review-all').addEventListener('click', () => {
+      switchTab('practice');
+      startPracticeMode('review');
+    });
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      if (confirm('確定要清除所有本地練習進度與盲點紀錄嗎？')) {
+        progress = defaultProgress();
+        saveProgress();
+        updateHeaderBadges();
+        renderMasteryView();
+        startPracticeMode('daily');
+      }
+    });
+
+    // =========================================================================
+    // 13. BOOT
+    // =========================================================================
+
+    // Standalone Light/Dark theme + Service Worker for mobile PWA
+    function applyColorMode(mode) {
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const isDark = mode === "dark" || (mode === "auto" && prefersDark);
+      document.documentElement.classList.toggle("dark", isDark);
+      const btn = document.getElementById("btn-color-mode");
+      if (btn) btn.textContent = isDark ? "深色" : "淺色";
+    }
+    progress.colorMode = progress.colorMode || "auto";
+    applyColorMode(progress.colorMode);
+    document.getElementById("btn-color-mode").addEventListener("click", () => {
+      const currentlyDark = document.documentElement.classList.contains("dark");
+      progress.colorMode = currentlyDark ? "light" : "dark";
+      saveProgress();
+      applyColorMode(progress.colorMode);
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    updateHeaderBadges();
+    switchTab('practice');
+    startPracticeMode('daily');
+  })();
+  </script>
+</body>
+</html>

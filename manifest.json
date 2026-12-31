@@ -1,0 +1,20 @@
+{
+  "name": "棋藝刻意練習室 — 西洋棋初學者練習",
+  "short_name": "棋藝刻意練習",
+  "description": "專為西洋棋初學者打造的刻意練習 App：五大微技能、CCT 思考清單、實戰對練與自動復盤、棋盤視覺雷達。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ef",
+  "theme_color": "#1e293b",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
