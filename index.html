@@ -9,8 +9,9 @@
   <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <title>棋藝刻意練習室 — 西洋棋初學者練習</title>
   <meta name="description" content="專為西洋棋初學者設計的刻意練習 App：五大微技能、CCT 思考清單、實戰對練與自動復盤、棋盤視覺雷達。" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -154,15 +155,7 @@
     <!-- Top Header -->
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
-          <svg viewBox="0 0 45 45" class="w-7 h-7">
-            <g fill="none" fill-rule="evenodd" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="var(--primary)" stroke="var(--foreground)" opacity="0.9"/>
-              <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="var(--card)" stroke="var(--foreground)"/>
-              <circle cx="15" cy="15.5" r="0.9" fill="var(--foreground)"/>
-            </g>
-          </svg>
-        </div>
+        <img src="./icon-192.png" alt="棋藝刻意練習室" class="w-10 h-10 rounded-xl border border-[var(--border)] shadow-sm object-cover shrink-0" />
         <div class="min-w-0">
           <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] truncate">棋藝刻意練習室</h1>
           <p class="text-xs text-[var(--muted-foreground)] truncate">套用刻意練習四原則：微技能拆解 · 即時診斷 · 錯題重練 · 心智表徵</p>

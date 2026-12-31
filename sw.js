@@ -1,5 +1,13 @@
-const CACHE_NAME = 'chess-deliberate-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'chess-deliberate-v2';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './favicon-32.png'
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
