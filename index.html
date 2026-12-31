@@ -143,14 +143,16 @@
       line-height: 1;
     }
     .chess-piece {
-      position: absolute;
-      inset: 7%;
       width: 86%;
       height: 86%;
       pointer-events: none;
       user-select: none;
       filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.28));
       transition: transform 0.14s ease;
+    }
+    .square-btn .chess-piece {
+      position: absolute;
+      inset: 7%;
     }
     .square-btn:hover .chess-piece {
       transform: translateY(-1px) scale(1.03);
@@ -1856,17 +1858,23 @@
       const modal = document.getElementById('promo-modal');
       const wrap = document.getElementById('promo-choices');
       wrap.innerHTML = ['q', 'r', 'b', 'n'].map(pr => `
-        <button type="button" data-promo="${pr}" class="aspect-square rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-center p-2 cursor-pointer">
-          ${pieceSVG(color, pr)}
+        <button type="button" data-promo="${pr}" class="relative flex flex-col items-center justify-center gap-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] p-2 cursor-pointer">
+          <div class="w-12 h-12 flex items-center justify-center">${pieceSVG(color, pr)}</div>
+          <span class="text-xs font-medium text-[var(--foreground)]">${PIECE_NAMES_ZH[pr]}</span>
         </button>
       `).join('');
       practice.pendingPromoMove = moves;
       modal.classList.remove('hidden');
+      const closeModal = () => {
+        modal.classList.add('hidden');
+        practice.pendingPromoMove = null;
+      };
+      modal.onclick = (e) => { if (e.target === modal) closeModal(); };
       wrap.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
           const chosen = moves.find(m => m.promo === btn.dataset.promo);
-          modal.classList.add('hidden');
-          practice.pendingPromoMove = null;
+          closeModal();
           if (chosen) {
             if (onChoose) onChoose(chosen);
             else attemptPlayerMove(chosen);

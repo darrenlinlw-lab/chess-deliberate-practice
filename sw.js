@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chess-deliberate-v3';
+const CACHE_NAME = 'chess-deliberate-v4';
 const ASSETS = [
   './',
   './index.html',
